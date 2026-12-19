@@ -402,7 +402,7 @@ safest.appendChild(div);
 function buildCombo(minProb,maxOdds,minOdds){
 let pool=[];
 ms.forEach(m=>{const leo=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Dar_es_Salaam'});
-if(new Date(m.time).toLocaleDateString('en-CA',{timeZone:'Africa/Dar_es_Salaam'})!==leo)return;
+if(new Date(if(new Date(m.commence_time).toLocaleDateString('en-GB')!==leo)return;).toLocaleDateString('en-CA',{timeZone:'Africa/Dar_es_Salaam'})!==leo)return;
 const ok=m.cands.filter(c=>c.prob>=minProb&&c.odds>=minOdds&&c.odds<=maxOdds)
 .sort((a,b)=>(Math.log(b.prob)/Math.log(b.odds))-(Math.log(a.prob)/Math.log(a.odds)))[0];
 if(ok)pool.push({...ok,conf:Math.min(97,Math.round(ok.prob*100))});
