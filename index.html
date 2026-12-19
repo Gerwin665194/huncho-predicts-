@@ -336,7 +336,6 @@ if(!best[k]||o.price>best[k])best[k]=o.price;
 const home=best["h2h|"+m.home_team+"|"],draw=best["h2h|Draw|"],away=best["h2h|"+m.away_team+"|"];
 if(!home||!draw||!away)return null;
 let ph=1/home,pd=1/draw,pa=1/away,s=ph+pd+pa;ph/=s;pd/=s;pa/=s;
-// Tafuta mstari wowote wa totals uliopo, hesabu Over 1.5 na Under 3.5 kwa Poisson
 let goalProb=0.5,lambda=2.6;
 Object.keys(best).forEach(k=>{
 const p=k.split("|");
@@ -350,7 +349,7 @@ const pOver15=1-cdf(lambda,1),pUnder35=cdf(lambda,3);
 const attacking=goalProb>=0.55,defensive=goalProb<=0.42;
 const cands=[];
 const add=(name,odds,prob,boost,reason)=>{
-if(odds&&prob>=0.55&&odds>=1.08&&odds<=1.65)
+if(odds&&prob>=0.55&&odds>=1.05&&odds<=1.65)
 cands.push({name,odds,prob,score:prob*100+boost,reason,match:m.home_team+" vs "+m.away_team});
 };
 add("Over 1.5 Goals",0.97/pOver15,pOver15,attacking?7:defensive?-6:2,attacking?"Mechi inaelekea magoli mengi":"Magoli 2+ yana nafasi nzuri");
@@ -361,6 +360,29 @@ add("DNB - "+m.home_team,0.97*(ph+pa)/ph,ph/(ph+pa),-3,"Draw ikitokea, pesa inar
 add("DNB - "+m.away_team,0.97*(ph+pa)/pa,pa/(ph+pa),-3,"Draw ikitokea, pesa inarudi");
 if(home<=1.45)add(m.home_team+" Win",home,ph,-4,"Nguvu kubwa nyumbani");
 if(away<=1.45)add(m.away_team+" Win",away,pa,-4,"Nguvu kubwa ugenini");
+// HANDICAP
+const share=Math.sqrt(ph)/(Math.sqrt(ph)+Math.sqrt(pa));
+const lh=lambda*share,la=lambda*(1-share);
+const pmf=(l,k)=>{let t=Math.exp(-l);for(let i=1;i<=k;i++)t*=l/i;return t};
+const diffP={};
+for(let i=0;i<=10;i++)for(let j=0;j<=10;j++)
+diffP[i-j]=(diffP[i-j]||0)+pmf(lh,i)*pmf(la,j);
+Object.keys(best).forEach(k=>{
+const p=k.split("|");
+if(p[0]!=="spreads")return;
+const team=p[1],point=parseFloat(p[2]);
+if(point<-1.5||point>1.5)return;
+let win=0,push=0,lose=0;
+Object.keys(diffP).forEach(ds=>{
+const diff=team===m.home_team?+ds:-ds;
+const r=diff+point;
+if(r>0)win+=diffP[ds];else if(r===0)push+=diffP[ds];else lose+=diffP[ds];
+});
+const prob=win/(win+lose);
+const label=team+" "+(point>0?"+"+point:point);
+const reason=point>0?team+" wanaweza hata kupoteza kwa tofauti ndogo":team+" wanahitaji kushinda kwa tofauti";
+add(label,best[k],prob,point>0?4:-2,reason);
+});
 if(!cands.length)return null;
 cands.sort((a,b)=>b.score-a.score);
 let safe=cands.find(c=>c.odds<=1.45)||cands[0];
@@ -378,36 +400,25 @@ const div=document.createElement("div");div.className="card";
 div.innerHTML=`<span class="tag">${m.league_name}</span><h3>${m.home_team} vs ${m.away_team}</h3><p>${date}</p><div class="odds"><span>1<br><b>${m.home}</b></span><span>X<br><b>${m.draw}</b></span><span>2<br><b>${m.away}</b></span></div><p class="pick">Safest: ${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p><p>${m.safe.reason}</p>`;
 safest.appendChild(div);
 });
-// 2+ SPECIAL: tumia picks za Safest na options nyingine za mechi hizo hizo
+// 2+ SPECIAL: safest options pekee, mechi nyingi sawa, hakuna odds kubwa za kulazimisha
+function buildCombo(minProb,maxOdds){
 let pool=[];
-ms.forEach(m=>m.cands.forEach(c=>pool.push({...c,conf:Math.min(97,Math.round(c.prob*100)),isSafe:c.name===m.safe.name})));
-pool=pool.sort((a,b)=>(b.score+(b.isSafe?3:0))-(a.score+(a.isSafe?3:0))).slice(0,36);
-let best=null;
-function search(i,combo,used,total,prob){
-if(total>=2.02&&combo.length>=2){
-const score=prob-(combo.length*0.02)-Math.max(0,total-2.45)*0.1;
-if(!best||score>best.score)best={combo:[...combo],total,prob,score};
-return;
-}
-if(i>=pool.length||combo.length>=5||total>2.65)return;
-const x=pool[i];
-if(!used.has(x.match)){
-used.add(x.match);combo.push(x);
-search(i+1,combo,used,total*x.odds,prob*x.prob);
-combo.pop();used.delete(x.match);
-}
-search(i+1,combo,used,total,prob);
-}
-search(0,[],new Set(),1,1);
-if(!best){ // ikikosa kabisa, chukua salama zaidi mfululizo
-let combo=[],used=new Set(),total=1,prob=1;
+ms.forEach(m=>{
+const ok=m.cands.filter(c=>c.prob>=minProb&&c.odds>=1.08&&c.odds<=maxOdds)
+.sort((a,b)=>b.score-a.score)[0];
+if(ok)pool.push({...ok,conf:Math.min(97,Math.round(ok.prob*100))});
+});
+pool.sort((a,b)=>(Math.log(b.prob)/Math.log(b.odds))-(Math.log(a.prob)/Math.log(a.odds)));
+let combo=[],total=1,prob=1;
 for(const x of pool){
-if(total>=2.02||combo.length>=5)break;
-if(used.has(x.match))continue;
-combo.push(x);used.add(x.match);total*=x.odds;prob*=x.prob;
+if(total>=2.02||combo.length>=8)break;
+combo.push(x);total*=x.odds;prob*=x.prob;
 }
-best={combo,total,prob};
+return {combo,total,prob};
 }
+let best=buildCombo(0.74,1.38);
+if(best.total<2.02)best=buildCombo(0.72,1.40);
+if(best.total<2.02)best=buildCombo(0.70,1.42);
 const special=document.getElementById("special");
 special.querySelectorAll(".card").forEach(c=>c.remove());
 const combo=document.createElement("div");combo.className="card";
@@ -417,5 +428,5 @@ const a=document.querySelector("#analysis .card");
 if(a&&ms[0]){const m=[...ms].sort((x,y)=>y.safe.score-x.safe.score)[0];
 a.innerHTML=`<h3>${m.home_team} vs ${m.away_team}</h3><p>${m.safe.reason}</p><p class="pick">${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p>`;}
 }).catch(()=>{});
- </script></body>
+</script></body>
 </html>
