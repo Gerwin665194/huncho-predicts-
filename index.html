@@ -315,12 +315,11 @@ function calculate(){
 .odds span{flex:1;text-align:center;background:#1c2b21;border-radius:10px;padding:10px 0}
 </style>
 <script>
-fetch("https://huncho-api.gerwinjunior4.workers.dev/odds")
+fetch("https://huncho-api.gerwinjunior4.workers.dev/odds?v=8")
 .then(r=>r.json())
 .then(d=>{
 const tz="Africa/Dar_es_Salaam";
-const day=x=>new Date(x).toLocaleDateString("en-CA",{timeZone:tz});
-const today=day(Date.now());
+const now=Date.now();
 const cdf=(l,k)=>{let s=0,t=Math.exp(-l);for(let i=0;i<=k;i++){if(i)s+=t,t*=l/i;else s=t}return s};
 function lambdaFrom(pOver,point){
 let lo=.1,hi=8;
@@ -348,9 +347,10 @@ goalProb=1-cdf(lambda,2);
 const pOver15=1-cdf(lambda,1),pUnder35=cdf(lambda,3);
 const attacking=goalProb>=0.55,defensive=goalProb<=0.42;
 const cands=[];
+const when=new Date(m.commence_time).toLocaleString("en-GB",{timeZone:tz,weekday:"short",hour:"2-digit",minute:"2-digit"});
 const add=(name,odds,prob,boost,reason)=>{
 if(odds&&prob>=0.55&&odds>=1.05&&odds<=1.65)
-cands.push({name,odds,prob,score:prob*100+boost,reason,match:m.home_team+" vs "+m.away_team});
+cands.push({name,odds,prob,score:prob*100+boost,reason,match:m.home_team+" vs "+m.away_team,league:m.league_name,when});
 };
 add("Over 1.5 Goals",0.97/pOver15,pOver15,attacking?7:defensive?-6:2,attacking?"Mechi inaelekea magoli mengi":"Magoli 2+ yana nafasi nzuri");
 add("Under 3.5 Goals",0.97/pUnder35,pUnder35,defensive?7:attacking?-5:2,defensive?"Mechi inaelekea magoli machache":"Magoli 4+ ni magumu");
@@ -378,15 +378,15 @@ const r=diff+point;
 if(r>0)win+=diffP[ds];else if(r===0)push+=diffP[ds];else lose+=diffP[ds];
 });
 const prob=win/(win+lose);
-const label=team+" "+(point>0?"+"+point:point);
-const reason=point>0?team+" wanaweza hata kupoteza kwa tofauti ndogo":team+" wanahitaji kushinda kwa tofauti";
-add(label,best[k],prob,point>0?4:-2,reason);
+add(team+" "+(point>0?"+"+point:point),best[k],prob,point>0?4:-2,point>0?team+" wanaweza hata kupoteza kwa tofauti ndogo":team+" wanahitaji kushinda kwa tofauti");
 });
 if(!cands.length)return null;
 cands.sort((a,b)=>b.score-a.score);
 let safe=cands.find(c=>c.odds<=1.45)||cands[0];
 return {...m,home,draw,away,safe,cands,conf:Math.min(97,Math.round(safe.prob*100))};
-}).filter(Boolean).filter(m=>day(m.commence_time)===today)
+}).filter(Boolean)
+.filter(m=>["Premier League","Championship","La Liga","Serie A","Bundesliga","Ligue 1","Primeira Liga","Eredivisie","Super Lig","Champions League","Europa League","AFCON"].includes(m.league_name))
+.filter(m=>{const t=new Date(m.commence_time).getTime();return t>now-3*3600e3&&t<now+48*3600e3})
 .sort((a,b)=>new Date(a.commence_time)-new Date(b.commence_time));
 document.querySelectorAll("*").forEach(e=>{
 if(e.children.length===0&&e.textContent.includes("DEMO"))e.textContent="LIVE DATA CONNECTED";
@@ -399,7 +399,6 @@ const div=document.createElement("div");div.className="card";
 div.innerHTML=`<span class="tag">${m.league_name}</span><h3>${m.home_team} vs ${m.away_team}</h3><p>${date}</p><div class="odds"><span>1<br><b>${m.home}</b></span><span>X<br><b>${m.draw}</b></span><span>2<br><b>${m.away}</b></span></div><p class="pick">Safest: ${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p><p>${m.safe.reason}</p>`;
 safest.appendChild(div);
 });
-// 2+ SPECIAL: safest options pekee, odds nzuri kwa kila mechi, mechi nyingi sawa
 function buildCombo(minProb,maxOdds,minOdds){
 let pool=[];
 ms.forEach(m=>{
@@ -421,7 +420,7 @@ if(best.total<2.02)best=buildCombo(0.70,1.45,1.08);
 const special=document.getElementById("special");
 special.querySelectorAll(".card").forEach(c=>c.remove());
 const combo=document.createElement("div");combo.className="card";
-combo.innerHTML=best.combo.length?"<h3>Today's Safest Combo</h3>"+best.combo.map(c=>`<p>${c.match}<br><b>${c.name} @ ${c.odds.toFixed(2)}</b> • ${c.conf}%<br>${c.reason}</p>`).join("")+`<p class="pick">Total Odds: ${best.total.toFixed(2)} • ${Math.round(best.prob*100)}%</p>`:"<h3>Today's Safest Combo</h3><p>Hakuna mechi za leo.</p>";
+combo.innerHTML=best.combo.length?"<h3>Today's Safest Combo</h3>"+best.combo.map(c=>`<p>${c.league} • ${c.when}<br>${c.match}<br><b>${c.name} @ ${c.odds.toFixed(2)}</b> • ${c.conf}%<br>${c.reason}</p>`).join("")+`<p class="pick">Total Odds: ${best.total.toFixed(2)} • ${Math.round(best.prob*100)}%</p>`:"<h3>Today's Safest Combo</h3><p>Hakuna mechi.</p>";
 special.appendChild(combo);
 const a=document.querySelector("#analysis .card");
 if(a&&ms[0]){const m=[...ms].sort((x,y)=>y.safe.score-x.safe.score)[0];
