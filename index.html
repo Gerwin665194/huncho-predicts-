@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b07">
+<title>HUNCHO PREDICTS</title>
+<style>
+:root {
+ --bg:#050907;--panel:#101a13;--green:#00e676;
+ --muted:#91a398;--line:#203027;--white:#f4fff7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:var(--bg);color:var(--white);
+ font-family:Arial,sans-serif;min-height:100vh;
+}
+header{
+ padding:20px 16px;background:#09120c;
+ border-bottom:1px solid var(--line);
+ display:flex;justify-content:space-between;align-items:center;
+ position:sticky;top:0;z-index:5;
+}
+.logo{font-size:21px;font-weight:900;letter-spacing:1px}
+.logo span{color:var(--green)}
+.demo{
+ color:#ffcc66;background:#332713;padding:6px 10px;
+ border-radius:20px;font-size:11px;font-weight:bold;
+}
+nav{
+ display:flex;gap:9px;padding:12px;overflow-x:auto;
+ background:#09120c;border-bottom:1px solid var(--line);
+}
+nav button{
+ flex-shrink:0;background:#142019;color:#b8c9bd;
+ border:1px solid var(--line);padding:10px 13px;
+ border-radius:9px;font-size:12px;cursor:pointer;
+}
+nav button.active{background:var(--green);color:#001b0b;font-weight:bold}
+main{padding:17px;max-width:850px;margin:auto}
+section{display:none}
+section.active{display:block}
+h2{font-size:21px;margin-bottom:15px}
+h3{font-size:15px;margin-bottom:10px}
+p{color:var(--muted);line-height:1.6;font-size:13px}
+.card{
+ background:var(--panel);border:1px solid var(--line);
+ padding:16px;border-radius:14px;margin-bottom:13px;
+}
+.stats{
+ display:grid;grid-template-columns:1fr 1fr;gap:10px;
+ margin-bottom:18px;
+}
+.stat{background:var(--panel);padding:15px;border-radius:12px}
+.stat strong{display:block;font-size:24px;color:var(--green);margin-top:8px}
+.stat small{color:var(--muted)}
+.match{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:10px;padding:13px 0;
+ border-bottom:1px solid var(--line);
+}
+.teams{font-weight:bold;font-size:14px}
+.tag{
+ font-size:10px;padding:6px 8px;border-radius:6px;
+ background:#183323;color:var(--green);font-weight:bold;
+}
+.warning{background:#302313;color:#ffcc66}
+.red{background:#321a1a;color:#ff7777}
+.green{color:var(--green)}
+button.action{
+ background:var(--green);color:#001b0b;border:0;
+ padding:12px 15px;border-radius:9px;font-weight:bold;
+ cursor:pointer;margin-top:12px;
+}
+.full{width:100%}
+input{
+ width:100%;background:#08100b;color:white;
+ border:1px solid var(--line);padding:12px;
+ border-radius:8px;margin:7px 0;
+}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+ul{padding-left:20px;color:#c7d5cb;line-height:2}
+@media(min-width:600px){
+ main{padding:25px}
+ .stats{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">HUNCHO <span>PREDICTS</span></div>
+ <div class="demo">DEMO MODE</div>
+</header>
+
+<nav>
+ <button class="active" onclick="showPage('home',this)">Home</button>
+ <button onclick="showPage('analysis',this)">AI Analysis</button>
+ <button onclick="showPage('safest',this)">Safest Picks</button>
+ <button onclick="showPage('special',this)">2+ Odds</button>
+ <button onclick="showPage('history',this)">History</button>
+ <button onclick="showPage('results',this)">Results</button>
+ <button onclick="showPage('risk',this)">Risk Control</button>
+</nav>
+
+<main>
+
+<section id="home" class="active">
+ <h2>Welcome to HUNCHO PREDICTS ⚽</h2>
+ <p>Your football prediction and match analysis dashboard.</p>
+ <br>
+ <div class="stats">
+  <div class="stat"><small>Total Predictions</small><strong>--</strong></div>
+  <div class="stat"><small>Win Rate</small><strong>--%</strong></div>
+  <div class="stat"><small>Won</small><strong>--</strong></div>
+  <div class="stat"><small>Lost</small><strong>--</strong></div>
+ </div>
+ <div class="card">
+  <h3>Today's Dashboard</h3>
+  <p>Welcome to your football prediction centre.</p>
+  <br><span class="tag warning">DEMO DATA ONLY</span>
+ </div>
+ <div class="card">
+  <h3>Platform Features</h3>
+  <ul>
+   <li>AI Deep Match Analysis</li>
+   <li>Daily Safest Picks</li>
+   <li>Daily 2+ Odds Special</li>
+   <li>Prediction History</li>
+   <li>Performance Tracking</li>
+   <li>Risk Management</li>
+  </ul>
+ </div>
+</section>
+
+<section id="analysis">
+ <h2>AI Deep Match Analysis</h2>
+ <p>Match analysis workspace. Live AI integration is not connected.</p>
+ <div class="card">
+  <span class="tag warning">SAMPLE MATCH</span>
+  <br><br>
+  <div class="match">
+   <span class="teams">Team A</span>
+   <span>VS</span>
+   <span class="teams">Team B</span>
+  </div>
+  <br>
+  <p>Form analysis: Demo information</p>
+  <p>Head to Head: Demo information</p>
+  <p>Goals analysis: Demo information</p>
+  <p>Team news: Not connected</p>
+  <p>AI confidence: Not available</p>
+ </div>
+ <div class="card">
+  <h3>Analysis requirements</h3>
+  <p>Future integration: football API, team statistics, injuries, historical results and AI analysis engine.</p>
+ </div>
+</section>
+
+<section id="safest">
+ <h2>Daily Safest Picks</h2>
+ <p>Sample selections only. Not real betting advice.</p>
+ <br>
+ <div class="card">
+  <span class="tag warning">DEMO</span>
+  <div class="match">
+   <span class="teams">Team A vs Team B</span>
+   <span class="tag">1X</span>
+  </div>
+  <p>Sample odds: 1.30</p>
+  <p>Confidence: Not verified</p>
+ </div>
+ <div class="card">
+  <span class="tag warning">DEMO</span>
+  <div class="match">
+   <span class="teams">Team C vs Team D</span>
+   <span class="tag">Over 1.5</span>
+  </div>
+  <p>Sample odds: 1.40</p>
+  <p>Confidence: Not verified</p>
+ </div>
+</section>
+
+<section id="special">
+ <h2>Daily 2+ Odds Special 🔥</h2>
+ <p>Dynamic selection system preview.</p>
+ <br>
+ <div class="card">
+  <span class="tag warning">DEMO SYSTEM</span>
+  <br><br>
+  <h3>Combined Odds Target: 2.00+</h3>
+  <p>Selections below are fictional examples.</p>
+  <div class="match">
+   <span>Team A vs Team B</span>
+   <span class="tag">1.40</span>
+  </div>
+  <div class="match">
+   <span>Team C vs Team D</span>
+   <span class="tag">1.50</span>
+  </div>
+  <br>
+  <h3 class="green">Combined Odds: 2.10</h3>
+  <p>This is sample arithmetic, not a real prediction.</p>
+  <button class="action full" onclick="alert('Demo only: AI engine is not connected yet.')">Run Demo Selection</button>
+ </div>
+ <div class="card">
+  <h3>NO QUALIFIED 2+ ODDS</h3>
+  <p>The future system will return NO QUALIFIED 2+ ODDS TODAY when no suitable selection meets the quality requirements.</p>
+ </div>
+</section>
+
+<section id="history">
+ <h2>Prediction History</h2>
+ <p>Records displayed below are examples, not actual predictions.</p>
+ <br>
+ <div class="stats">
+  <div class="stat"><small>Total</small><strong>--</strong></div>
+  <div class="stat"><small>Win rate</small><strong>--%</strong></div>
+  <div class="stat"><small>Won</small><strong>--</strong></div>
+  <div class="stat"><small>Lost</small><strong>--</strong></div>
+ </div>
+ <div class="card">
+  <h3>Sample prediction records</h3>
+  <div class="match">
+   <span>Team A vs Team B</span>
+   <span class="tag">WON - DEMO</span>
+  </div>
+  <div class="match">
+   <span>Team C vs Team D</span>
+   <span class="tag red">LOST - DEMO</span>
+  </div>
+  <br>
+  <p>Real prediction records will appear after database integration.</p>
+ </div>
+</section>
+
+<section id="results">
+ <h2>Results & Accuracy Dashboard</h2>
+ <div class="card">
+  <h3>Performance Statistics</h3>
+  <div class="stats">
+   <div class="stat"><small>Daily Accuracy</small><strong>--%</strong></div>
+   <div class="stat"><small>Weekly Accuracy</small><strong>--%</strong></div>
+   <div class="stat"><small>Monthly Accuracy</small><strong>--%</strong></div>
+   <div class="stat"><small>Profit/Loss</small><strong>--</strong></div>
+  </div>
+  <p>Statistics will be calculated from verified match results and saved prediction records.</p>
+ </div>
+</section>
+
+<section id="risk">
+ <h2>Risk Management & NO BET</h2>
+ <div class="card">
+  <h3 class="green">Responsible Betting</h3>
+  <p>Protect your bankroll. Never chase losses or stake money you cannot afford to lose.</p>
+ </div>
+ <div class="card">
+  <h3>NO BET System</h3>
+  <p>When match information is insufficient, odds are unreliable or risk is too high, the system should recommend:</p>
+  <br>
+  <h2 class="green">NO BET TODAY</h2>
+  <p>Skipping a match is better than forcing a prediction.</p>
+ </div>
+ <div class="card">
+  <h3>Bankroll Calculator</h3>
+  <label>Enter bankroll amount</label>
+  <input id="bankroll" type="number" min="0" placeholder="Example: 100000">
+  <label>Stake percentage</label>
+  <input id="stake" type="number" min="0" max="5" value="1">
+  <button class="action full" onclick="calculate()">Calculate Stake</button>
+  <br><br>
+  <h3 id="calculation" class="green">Your stake: --</h3>
+  <p>Illustrative calculator only. No guaranteed returns.</p>
+ </div>
+</section>
+
+</main>
+
+<footer>
+ HUNCHO PREDICTS © 2026<br><br>
+ Independent football analysis platform<br>
+ <span class="green">DEMO VERSION · NO LIVE DATA CONNECTED</span>
+</footer>
+
+<script>
+function showPage(id,button){
+ document.querySelectorAll('main section').forEach(s=>{
+  s.classList.remove('active');
+ });
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>{
+  b.classList.remove('active');
+ });
+ button.classList.add('active');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function calculate(){
+ const bankroll=Number(document.getElementById('bankroll').value);
+ const percentage=Number(document.getElementById('stake').value);
+ const output=document.getElementById('calculation');
+
+ if(bankroll<=0 || percentage<=0 || percentage>5){
+  output.textContent='Enter valid values (maximum 5%).';
+  return;
+ }
+ const amount=bankroll*percentage/100;
+ output.textContent='Illustrative stake: '+amount.toLocaleString();
+}
+</script>
+
+</body>
+</html>
