@@ -430,5 +430,7 @@ const a=document.querySelector("#analysis .card");
 if(a&&ms[0]){const m=[...ms].sort((x,y)=>y.safe.score-x.safe.score)[0];
 a.innerHTML=`<h3>${m.home_team} vs ${m.away_team}</h3><p>${m.safe.reason}</p><p class="pick">${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p>`;}
 }).catch(()=>{});
+</script><script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script></body>
 </html>
