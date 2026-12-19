@@ -418,7 +418,7 @@ if(last){combo.push(last);total*=last.odds;prob*=last.prob;break;}
 }
 combo.push(x);total*=x.odds;prob*=x.prob;
 }
-let best=buildCombo(0.74,1.38,1.12);
+return {combo,total,prob};}let best=buildCombo(0.74,1.38,1.12);
 if(best.total<2.02)best=buildCombo(0.72,1.40,1.10);
 if(best.total<2.02)best=buildCombo(0.70,1.45,1.08);
 const special=document.getElementById("special");
