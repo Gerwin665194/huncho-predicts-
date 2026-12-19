@@ -310,42 +310,67 @@ function calculate(){
 }
 </script>
 
+<style>
+.odds{display:flex;gap:8px;margin:12px 0}
+.odds span{flex:1;text-align:center;background:#1c2b21;border-radius:10px;padding:10px 0}
+</style>
 <script>
 fetch("https://huncho-api.gerwinjunior4.workers.dev/odds")
 .then(r=>r.json())
 .then(d=>{
+const tz="Africa/Dar_es_Salaam";
+const day=x=>new Date(x).toLocaleDateString("en-CA",{timeZone:tz});
+const today=day(Date.now());
 const ms=d.matches.map(m=>{
-const bk=m.bookmakers[0];
-const h2h=bk.markets.find(x=>x.key==="h2h");
-const p=n=>{const o=h2h.outcomes.find(x=>x.name===n);return o?o.price:null};
-const home=p(m.home_team),draw=p("Draw"),away=p(m.away_team);
-const best=Math.min(home,draw,away);
-const pick=best===home?m.home_team+" Win":best===away?m.away_team+" Win":"Draw";
-return {...m,home,draw,away,best,pick};
-}).sort((a,b)=>new Date(a.commence_time)-new Date(b.commence_time));
+const best={};
+m.bookmakers.forEach(bk=>bk.markets.forEach(mk=>mk.outcomes.forEach(o=>{
+const k=mk.key+"|"+o.name+"|"+(o.point??"");
+if(!best[k]||o.price>best[k])best[k]=o.price;
+})));
+const home=best["h2h|"+m.home_team+"|"],draw=best["h2h|Draw|"],away=best["h2h|"+m.away_team+"|"];
+if(!home||!draw||!away)return null;
+let ph=1/home,pd=1/draw,pa=1/away,s=ph+pd+pa;ph/=s;pd/=s;pa/=s;
+const o25=best["totals|Over|2.5"],u25=best["totals|Under|2.5"];
+let goalProb=o25&&u25?(1/o25)/((1/o25)+(1/u25)):0.5;
+const attacking=goalProb>=0.55,defensive=goalProb<=0.42;
+const cands=[];
+const add=(name,odds,prob,boost,reason)=>{if(odds)cands.push({name,odds,prob,score:prob*100+boost,reason})};
+add("Over 1.5 Goals",best["alternate_totals|Over|1.5"],1/(best["alternate_totals|Over|1.5"]||99),attacking?7:defensive?-6:2,attacking?"Mechi inaelekea magoli mengi":"Magoli 2+ yana nafasi nzuri");
+add("Under 3.5 Goals",best["alternate_totals|Under|3.5"],1/(best["alternate_totals|Under|3.5"]||99),defensive?7:attacking?-5:2,defensive?"Mechi inaelekea magoli machache":"Magoli 4+ ni magumu");
+add("1X - "+m.home_team+" au Draw",0.97/(ph+pd),ph+pd,ph>=0.55?5:0,m.home_team+" wana nguvu, Draw inawalinda");
+add("X2 - Draw au "+m.away_team,0.97/(pd+pa),pd+pa,pa>=0.55?5:0,m.away_team+" wana nguvu, Draw inawalinda");
+add("DNB - "+m.home_team,0.97*(ph+pa)/ph,ph/(ph+pa),-3,"Draw ikitokea, pesa inarudi");
+add("DNB - "+m.away_team,0.97*(ph+pa)/pa,pa/(ph+pa),-3,"Draw ikitokea, pesa inarudi");
+if(home<=1.30)add(m.home_team+" Win",home,ph,-8,"Nguvu kubwa sana nyumbani");
+if(away<=1.30)add(m.away_team+" Win",away,pa,-8,"Nguvu kubwa sana ugenini");
+let usable=cands.filter(c=>c.odds>=1.10&&c.odds<=1.45).sort((a,b)=>b.score-a.score);
+let safe=usable[0]||cands.sort((a,b)=>b.score-a.score)[0];
+return {...m,home,draw,away,safe,conf:Math.min(97,Math.round(safe.score))};
+}).filter(Boolean).filter(m=>day(m.commence_time)===today)
+.sort((a,b)=>new Date(a.commence_time)-new Date(b.commence_time));
 document.querySelectorAll("*").forEach(e=>{
-if(e.children.length===0&&e.textContent.trim()==="DEMO MODE")e.textContent="LIVE DATA";
+if(e.children.length===0&&e.textContent.includes("DEMO"))e.textContent="LIVE DATA CONNECTED";
 });
 const safest=document.getElementById("safest");
 safest.querySelectorAll(".card").forEach(c=>c.remove());
-ms.forEach(m=>{
-const date=new Date(m.commence_time).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-const div=document.createElement("div");
-div.className="card";
-div.innerHTML=`<span class="tag">${m.league_name}</span><h3>${m.home_team} vs ${m.away_team}</h3><p>${date}</p><div class="odds"><span>1<br><b>${m.home}</b></span><span>X<br><b>${m.draw}</b></span><span>2<br><b>${m.away}</b></span></div><p class="pick">Pick: ${m.pick} @ ${m.best}</p>`;
+[...ms].sort((a,b)=>b.safe.score-a.safe.score).forEach(m=>{
+const date=new Date(m.commence_time).toLocaleString("en-GB",{timeZone:tz,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const div=document.createElement("div");div.className="card";
+div.innerHTML=`<span class="tag">${m.league_name}</span><h3>${m.home_team} vs ${m.away_team}</h3><p>${date}</p><div class="odds"><span>1<br><b>${m.home}</b></span><span>X<br><b>${m.draw}</b></span><span>2<br><b>${m.away}</b></span></div><p class="pick">Safest: ${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p><p>${m.safe.reason}</p>`;
 safest.appendChild(div);
 });
-const top=[...ms].sort((a,b)=>a.best-b.best).slice(0,3);
-const total=top.reduce((s,m)=>s*m.best,1).toFixed(2);
+const pool=ms.filter(m=>new Date(m.commence_time)>Date.now()&&m.safe.odds>=1.12&&m.safe.odds<=1.35)
+.sort((a,b)=>b.safe.score-a.safe.score);
+let picks=[],total=1;
+for(const m of pool){if(total>=2.00||picks.length>=5)break;picks.push(m);total*=m.safe.odds;}
 const special=document.getElementById("special");
 special.querySelectorAll(".card").forEach(c=>c.remove());
-const combo=document.createElement("div");
-combo.className="card";
-combo.innerHTML="<h3>Today's Combo</h3>"+top.map(m=>`<p>${m.home_team} vs ${m.away_team}<br><b>${m.pick} @ ${m.best}</b></p>`).join("")+`<p class="pick">Total Odds: ${total}</p>`;
+const combo=document.createElement("div");combo.className="card";
+combo.innerHTML=total>=2.00?"<h3>Today's Safest Combo</h3>"+picks.map(m=>`<p>${m.home_team} vs ${m.away_team}<br><b>${m.safe.name} @ ${m.safe.odds.toFixed(2)}</b> • ${m.conf}%<br>${m.safe.reason}</p>`).join("")+`<p class="pick">Total Odds: ${total.toFixed(2)}</p>`:"<h3>Today's Safest Combo</h3><p>Hakuna Special salama ya kutosha leo. Hatulazimishi mechi hatari.</p>";
 special.appendChild(combo);
 const a=document.querySelector("#analysis .card");
-if(a&&ms[0])a.innerHTML=`<h3>${ms[0].home_team} vs ${ms[0].away_team}</h3><p>Lowest odds pick based on current market prices.</p><p class="pick">Pick: ${ms[0].pick} @ ${ms[0].best}</p>`;
-})
-.catch(()=>{});
+if(a&&ms[0]){const m=[...ms].sort((x,y)=>y.safe.score-x.safe.score)[0];
+a.innerHTML=`<h3>${m.home_team} vs ${m.away_team}</h3><p>${m.safe.reason}</p><p class="pick">${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p>`;}
+}).catch(()=>{});
 </script></body>
 </html>
