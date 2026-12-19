@@ -432,5 +432,27 @@ a.innerHTML=`<h3>${m.home_team} vs ${m.away_team}</h3><p>${m.safe.reason}</p><p 
 }).catch(()=>{});
 </script><script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script><script>
+(function(){
+  const key='huncho_special_'+new Date().toISOString().slice(0,10);
+  function findBox(){
+    const els=[...document.querySelectorAll('*')].filter(e=>e.children.length===0 && /2\+\s*ODDS SPECIAL/i.test(e.textContent));
+    if(!els.length) return null;
+    let box=els[0];
+    for(let i=0;i<6 && box.parentElement;i++){ box=box.parentElement; if(box.querySelectorAll('*').length>8) break; }
+    return box;
+  }
+  const saved=localStorage.getItem(key);
+  const timer=setInterval(()=>{
+    const box=findBox(); if(!box) return;
+    if(saved){
+      if(box.innerHTML!==saved) box.innerHTML=saved;
+    } else if(box.textContent.trim().length>80 && !/loading|inapakia/i.test(box.textContent)){
+      localStorage.setItem(key, box.innerHTML);
+      clearInterval(timer);
+    }
+  },800);
+  setTimeout(()=>clearInterval(timer),60000);
+})();
 </script></body>
 </html>
