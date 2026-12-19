@@ -408,11 +408,15 @@ if(ok)pool.push({...ok,conf:Math.min(97,Math.round(ok.prob*100))});
 });
 pool.sort((a,b)=>(Math.log(b.prob)/Math.log(b.odds))-(Math.log(a.prob)/Math.log(a.odds)));
 let combo=[],total=1,prob=1;
-for(const x of pool){
+for(let i=0;i<pool.length;i++){
 if(total>=2.02||combo.length>=8)break;
-combo.push(x);total*=x.odds;prob*=x.prob;
+const x=pool[i];
+if(total*x.odds>2.25){
+const need=2.02/total;
+const last=pool.slice(i).filter(c=>c.odds>=need).sort((a,b)=>a.odds-b.odds)[0];
+if(last){combo.push(last);total*=last.odds;prob*=last.prob;break;}
 }
-return {combo,total,prob};
+combo.push(x);total*=x.odds;prob*=x.prob;
 }
 let best=buildCombo(0.74,1.38,1.12);
 if(best.total<2.02)best=buildCombo(0.72,1.40,1.10);
