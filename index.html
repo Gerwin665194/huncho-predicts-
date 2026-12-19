@@ -386,7 +386,7 @@ let safe=cands.find(c=>c.odds<=1.45)||cands[0];
 return {...m,home,draw,away,safe,cands,conf:Math.min(97,Math.round(safe.prob*100))};
 }).filter(Boolean)
 .filter(m=>["Premier League","Championship","La Liga","Serie A","Bundesliga","Ligue 1","Primeira Liga","Eredivisie","Super Lig","Champions League","Europa League","AFCON"].includes(m.league_name))
-.filter(m=>{const t=new Date(m.commence_time).getTime();return t>now-3*3600e3&&t<now+48*3600e3})
+.filter(m=>{const t=new Date(m.commence_time).getTime();return t>Date.now()-3*3600e3&&t<Date.now()+48*3600e3})
 .sort((a,b)=>new Date(a.commence_time)-new Date(b.commence_time));
 document.querySelectorAll("*").forEach(e=>{
 if(e.children.length===0&&e.textContent.includes("DEMO"))e.textContent="LIVE DATA CONNECTED";
