@@ -360,7 +360,6 @@ add("DNB - "+m.home_team,0.97*(ph+pa)/ph,ph/(ph+pa),-3,"Draw ikitokea, pesa inar
 add("DNB - "+m.away_team,0.97*(ph+pa)/pa,pa/(ph+pa),-3,"Draw ikitokea, pesa inarudi");
 if(home<=1.45)add(m.home_team+" Win",home,ph,-4,"Nguvu kubwa nyumbani");
 if(away<=1.45)add(m.away_team+" Win",away,pa,-4,"Nguvu kubwa ugenini");
-// HANDICAP
 const share=Math.sqrt(ph)/(Math.sqrt(ph)+Math.sqrt(pa));
 const lh=lambda*share,la=lambda*(1-share);
 const pmf=(l,k)=>{let t=Math.exp(-l);for(let i=1;i<=k;i++)t*=l/i;return t};
@@ -400,12 +399,12 @@ const div=document.createElement("div");div.className="card";
 div.innerHTML=`<span class="tag">${m.league_name}</span><h3>${m.home_team} vs ${m.away_team}</h3><p>${date}</p><div class="odds"><span>1<br><b>${m.home}</b></span><span>X<br><b>${m.draw}</b></span><span>2<br><b>${m.away}</b></span></div><p class="pick">Safest: ${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p><p>${m.safe.reason}</p>`;
 safest.appendChild(div);
 });
-// 2+ SPECIAL: safest options pekee, mechi nyingi sawa, hakuna odds kubwa za kulazimisha
-function buildCombo(minProb,maxOdds){
+// 2+ SPECIAL: safest options pekee, odds nzuri kwa kila mechi, mechi nyingi sawa
+function buildCombo(minProb,maxOdds,minOdds){
 let pool=[];
 ms.forEach(m=>{
-const ok=m.cands.filter(c=>c.prob>=minProb&&c.odds>=1.08&&c.odds<=maxOdds)
-.sort((a,b)=>b.score-a.score)[0];
+const ok=m.cands.filter(c=>c.prob>=minProb&&c.odds>=minOdds&&c.odds<=maxOdds)
+.sort((a,b)=>(Math.log(b.prob)/Math.log(b.odds))-(Math.log(a.prob)/Math.log(a.odds)))[0];
 if(ok)pool.push({...ok,conf:Math.min(97,Math.round(ok.prob*100))});
 });
 pool.sort((a,b)=>(Math.log(b.prob)/Math.log(b.odds))-(Math.log(a.prob)/Math.log(a.odds)));
@@ -416,9 +415,9 @@ combo.push(x);total*=x.odds;prob*=x.prob;
 }
 return {combo,total,prob};
 }
-let best=buildCombo(0.74,1.38);
-if(best.total<2.02)best=buildCombo(0.72,1.40);
-if(best.total<2.02)best=buildCombo(0.70,1.42);
+let best=buildCombo(0.74,1.38,1.12);
+if(best.total<2.02)best=buildCombo(0.72,1.40,1.10);
+if(best.total<2.02)best=buildCombo(0.70,1.45,1.08);
 const special=document.getElementById("special");
 special.querySelectorAll(".card").forEach(c=>c.remove());
 const combo=document.createElement("div");combo.className="card";
