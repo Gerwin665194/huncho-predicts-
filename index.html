@@ -7,7 +7,7 @@
 html,body{overflow-x:hidden}
 body{margin:0;font-family:'Segoe UI',Arial,sans-serif;color:#eef2ff;
  background:linear-gradient(160deg,#0b1026 0%,#101a3a 45%,#0a1f2e 100%);min-height:100vh}
-.wrap{max-width:520px;margin:0 auto;padding:20px 14px 34px}
+.wrap{max-width:520px;margin:0 auto;padding:20px 14px 100px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 h1{margin:0;font-size:26px;letter-spacing:.5px;
  background:linear-gradient(90deg,#00e5a0,#00b4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -53,9 +53,8 @@ h1{margin:0;font-size:26px;letter-spacing:.5px;
 .vs{color:#9aa7c7;font-size:14px}
 .btn{width:100%;background:linear-gradient(90deg,#00c853,#00b4ff);color:#fff;border:0;
  border-radius:14px;padding:14px;font-size:16px;font-weight:bold;cursor:pointer}
-.copybtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.copybtn{border:0;border-radius:12px;padding:12px 8px;color:#fff;font-weight:bold;font-size:14px;cursor:pointer}
-.cb-sporty{background:#e4002b}.cb-pawa{background:#00a651}.cb-hela{background:#7c3aed}.cb-wa{background:#25d366;color:#063}
+.wabtn{width:100%;background:#25d366;color:#063;border:0;border-radius:14px;
+ padding:14px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:12px}
 .logo{width:72px;height:72px;object-fit:contain}
 .smalllogo{width:38px;height:38px;object-fit:contain;vertical-align:middle}
 .detailhead{text-align:center;padding:10px 0 4px}
@@ -79,8 +78,21 @@ h2{margin:14px 0 6px}
 .srow.rel{border-left:3px solid #ff5c5c}
 .pts{font-weight:800;color:#00e5a0}
 .source{background:rgba(0,180,255,.18);color:#38bdf8;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:bold}
-.liverow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
-.liverow:first-of-type{border-top:0}
+.livefab{position:fixed;right:18px;bottom:22px;width:68px;height:68px;border-radius:50%;
+ border:2px solid rgba(255,255,255,.35);background:radial-gradient(circle at 35% 30%,#ff6b6b,#d90429);
+ color:#fff;cursor:pointer;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ box-shadow:0 10px 24px rgba(217,4,41,.45);font-weight:800;font-size:11px;letter-spacing:.5px}
+.livefab .dot{width:12px;height:12px;border-radius:50%;background:#fff;margin-bottom:3px;
+ box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.livefab .count{position:absolute;top:-4px;right:-4px;background:#fff;color:#d90429;
+ min-width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+ font-size:13px;padding:0 6px;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.livefab.off{background:radial-gradient(circle at 35% 30%,#64748b,#334155);box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.livefab.off .dot{animation:none;background:#cbd5e1}
+.livecard{border:1px solid rgba(255,92,92,.35)}
+.livescore{font-size:30px;font-weight:800;text-align:center}
+.livemin{color:#ff5c5c;font-weight:bold;text-align:center}
 </style></head><body>
 <div class="wrap">
 <div class="top"><h1>HUNCHO PREDICTS</h1><span class="badge">Planned system</span></div>
@@ -89,6 +101,9 @@ h2{margin:14px 0 6px}
 <div class="datebox"><label>📅 Siku:</label><input id="searchDate" type="date" onchange="doSearch()"></div>
 <main id="app">Inachambua mechi za leo...</main>
 </div>
+<button id="liveFab" class="livefab off" onclick="showPage('Live')" aria-label="Live matches">
+ <span class="dot"></span><span>LIVE</span><span class="count" id="liveCount">0</span>
+</button>
 <script>
 const TZ="Africa/Dar_es_Salaam";
 function parts(d){const p={};new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).forEach(x=>p[x.type]=x.value);return p.year+"-"+p.month+"-"+p.day}
@@ -400,63 +415,55 @@ function statusLine(m){
  return "";
 }
 function fixtureCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+", "+m.time+(m.live?' • <span class="live">LIVE</span>':"")+'</div><div class="teams"><span><img class="smalllogo" loading="lazy" src="'+m.homeLogo+'"> '+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+' <img class="smalllogo" loading="lazy" src="'+m.awayLogo+'"></span></div>'+statusLine(m)+"</div>"}
+function liveCard(m){
+ const placed=placedPicks(safest,bonus,twoPlus).filter(p=>p.id===m.id);
+ return '<div class="card livecard"><div class="row"><span class="muted">'+m.league+'</span><span class="live">🔴 '+m.minute+"</span></div>"
+ +'<div class="detailteams" style="margin-top:14px">'
+ +'<div><img class="logo" loading="lazy" src="'+m.homeLogo+'"><p>'+m.home+'</p></div>'
+ +'<div><div class="livescore">'+m.score+'</div><div class="livemin">LIVE</div></div>'
+ +'<div><img class="logo" loading="lazy" src="'+m.awayLogo+'"><p>'+m.away+'</p></div></div>'
+ +(placed.length?placed.map(p=>'<p><span class="source">'+p.source+'</span> <b class="pick">'+p.pick+"</b></p>").join(""):'<p class="muted">Mechi hii haipo kwenye Safest, Bonus wala 2+.</p>')
+ +"</div>";
+}
 function pickCard(m,fromPage){return '<div class="card"><div class="row"><span class="muted">'+m.date+", "+m.time+'</span><span class="conf">'+(m.conf>=80?"High Conf":"Conf "+m.conf+"%")+'</span></div>'+(m.source?'<p><span class="source">'+m.source+"</span></p>":"")+'<div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.conf+'%"></div></div><p></p><button class="btn" onclick="showMatch(\''+m.id+'\',\''+fromPage+'\')">Learn more</button></div>'}
 function bonusCard(m){return '<div class="card"><div class="row"><span class="muted">'+m.date+", "+m.time+'</span><span class="conf">Conf '+m.bonusConf+'%</span></div><div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.bonusPick+'</b> • Odds '+m.bonusOdds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.bonusConf+'%"></div></div><p class="muted">'+m.bonusReason+'</p></div>'}
 function historyCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+" • "+m.time+'</div><p><span class="source">'+(m.source||"Safest Picks")+"</span></p><h3>"+m.home+" vs "+m.away+'</h3><div class="pick">'+m.pick+" • Odds "+m.odds+"</div><p>"+(m.finished?"FT: <b>"+m.score+"</b> • "+(m.won===null?"↩️ VOID":m.won?"✅ WON":"❌ LOST"):m.live?'<span class="live">🔴 LIVE '+m.minute+" • "+m.score+"</span>":"⏳ Pending, bado haijachezwa")+"</p></div>"}
 function slipList(kind){
- if(kind==="TwoPlus")return twoPlus.map(m=>({home:m.home,away:m.away,pick:m.pick,odds:m.odds,time:m.time,league:m.league}));
- return bonus.map(m=>({home:m.home,away:m.away,pick:m.bonusPick,odds:m.bonusOdds,time:m.time,league:m.league}));
+ if(kind==="TwoPlus")return twoPlus.map(m=>({home:m.home,away:m.away,pick:m.pick,odds:m.odds,time:m.time}));
+ return bonus.map(m=>({home:m.home,away:m.away,pick:m.bonusPick,odds:m.bonusOdds,time:m.time}));
 }
-function slipText(kind,bookie){
+function slipText(kind){
  const list=slipList(kind);
  const title=kind==="TwoPlus"?"2+ ODDS SPECIAL":"BONUS";
  const total=list.reduce((s,m)=>s*Number(m.odds),1).toFixed(2);
- let txt="🔥 HUNCHO PREDICTS - "+title+"\n📅 "+LEO+(bookie?"\n🏷️ "+bookie:"")+"\n\n";
+ let txt="🔥 HUNCHO PREDICTS - "+title+"\n📅 "+LEO+"\n\n";
  list.forEach((m,i)=>{
   txt+=(i+1)+". "+m.home+" vs "+m.away+" ("+m.time+")\n   👉 "+m.pick+" @ "+m.odds+"\n";
  });
  txt+="\n🎯 Total Odds: "+total+"\n⚠️ Bet responsibly. 18+";
  return txt;
 }
-async function copySlip(kind,bookie,btn){
- const txt=slipText(kind,bookie);
- try{await navigator.clipboard.writeText(txt)}
- catch(e){
-  const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);
-  ta.select();document.execCommand("copy");ta.remove();
- }
- const old=btn.textContent;btn.textContent="✅ Imekopiwa!";
- setTimeout(()=>btn.textContent=old,1800);
-}
 function shareSlip(kind){
- const txt=slipText(kind,"");
- if(navigator.share){navigator.share({title:"HUNCHO PREDICTS",text:txt}).catch(()=>{})}
- else window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
+ const txt=slipText(kind);
+ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
 }
-function copyButtons(kind){
- return '<div class="copybtns">'
- +'<button class="copybtn cb-sporty" onclick="copySlip(\''+kind+'\',\'SportyBet\',this)">📋 Copy SportyBet</button>'
- +'<button class="copybtn cb-pawa" onclick="copySlip(\''+kind+'\',\'betPawa\',this)">📋 Copy betPawa</button>'
- +'<button class="copybtn cb-hela" onclick="copySlip(\''+kind+'\',\'Helabet\',this)">📋 Copy Helabet</button>'
- +'<button class="copybtn cb-wa" onclick="shareSlip(\''+kind+'\')">💬 Share WhatsApp</button>'
- +"</div>";
+function shareButton(kind){
+ return '<button class="wabtn" onclick="shareSlip(\''+kind+'\')">💬 Share WhatsApp</button>';
 }
 const app=document.getElementById("app");
 document.getElementById("date").textContent=LEO;
 document.getElementById("searchDate").value=LEO;
 let today=[],safest=[],twoPlus=[],bonus=[],analyzedAll=[],currentPage="Home",analyzedCount=0;
 let searchCache={};
+function updateLiveFab(){
+ const n=today.filter(m=>m.live).length;
+ const fab=document.getElementById("liveFab");
+ document.getElementById("liveCount").textContent=n;
+ fab.classList.toggle("off",n===0);
+}
 function tile(icon,title,big,small,page,cls){
  return '<div class="tile '+cls+'" onclick="showPage(\''+page+'\')"><div class="icon">'+icon+"</div><h3>"+title+'</h3><div class="big">'+big+"</div><p>"+small+"</p></div>"}
 function probRow(label,val){return '<div class="prow"><span>'+label+'</span><div class="bar"><div style="width:'+val+'%"></div></div><b>'+val+'%</b></div>'}
-function liveSection(){
- const live=today.filter(m=>m.live);
- if(!live.length)return "";
- return '<div class="wide" style="margin:0 0 12px"><h3><span class="live">🔴 LIVE NOW</span> ('+live.length+")</h3>"
-  +live.slice(0,10).map(m=>'<div class="liverow"><span>'+m.home+" vs "+m.away+'<br><span class="muted">'+m.league+'</span></span><b>'+m.score+'<br><span class="live">'+m.minute+"</span></b></div>").join("")
-  +(live.length>10?'<p class="muted">Na mechi nyingine '+(live.length-10)+' live, ziko Today\'s Matches.</p>':"")
-  +"</div>";
-}
 function standingsHTML(){
  const chips=TOP5.map(([code,name])=>'<button class="chip'+(code===standingsCode?" active":"")+'" onclick="setStandings(\''+code+'\')">'+name+"</button>").join("");
  const rows=standingsCache[standingsCode];
@@ -520,7 +527,7 @@ function clearSearch(){
  showPage("Home");
 }
 const pages={
- "Home":()=>liveSection()+'<div class="grid">'
+ "Home":()=>'<div class="grid">'
   +tile("📅","Today's Matches","Live","Mechi halisi ("+today.length+")","Matches","t-matches")
   +tile("🛡️","Safest Picks","Auto","Filtered picks ("+safest.length+")","Safest","t-safest")
   +tile("🕘","Prediction History","Track","Matokeo ya Safest, Bonus na 2+","History","t-history")
@@ -528,10 +535,15 @@ const pages={
   +tile("🎁","Bonus","Auto","Multigoals 1-4, Euro Handicap, Under 4.5, Team 0.5 ("+bonus.length+")","Bonus","t-bonus")
   +tile("🏆","League Standings","Top 5","Premier League, La Liga, Serie A, Bundesliga, Ligue 1","Standings","t-standings")
   +'</div><div class="wide"><h3>Risk Control</h3><p>Kuzuia kuonyesha predictions zenye ushahidi mdogo na kufuatilia makosa ya mfumo.</p></div>',
- "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+liveSection()+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
+ "Live":()=>{
+   const live=today.filter(m=>m.live);
+   return '<h2><span class="live">🔴 Live Matches</span> ('+live.length+")</h2>"
+    +(live.length?live.map(liveCard).join(""):'<div class="card">Hakuna mechi live kwa sasa. Kitufe cha duara chini kulia kitawaka chekundu mechi ikianza.</div>');
+ },
+ "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(m=>pickCard(m,"Safest")).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+" zilizochaguliwa kwa deep analysis ya mechi 5 za mwisho, kila market imepita kinga za hatari.</p>"+copyButtons("TwoPlus")+"</div>"+twoPlus.map(m=>pickCard(m,"TwoPlus")).join(""):'<div class="card">Hakuna mechi za kutosha leo. Zilizochambuliwa: '+analyzedCount+"</div>"),
- "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Multigoals 1-4, European Handicap 3 Way, Under 4.5 na Team Over 0.5.</p>"+(bonus.length?'<div class="card">Total Odds<div class="big2">'+bonus.reduce((s,m)=>s*m.bonusOdds,1).toFixed(2)+"</div>"+copyButtons("Bonus")+"</div>"+bonus.map(bonusCard).join(""):'<div class="card">Hakuna Bonus leo.</div>'),
+ "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+" zilizochaguliwa kwa deep analysis ya mechi 5 za mwisho, kila market imepita kinga za hatari.</p>"+shareButton("TwoPlus")+"</div>"+twoPlus.map(m=>pickCard(m,"TwoPlus")).join(""):'<div class="card">Hakuna mechi za kutosha leo. Zilizochambuliwa: '+analyzedCount+"</div>"),
+ "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Multigoals 1-4, European Handicap 3 Way, Under 4.5 na Team Over 0.5.</p>"+(bonus.length?'<div class="card">Total Odds<div class="big2">'+bonus.reduce((s,m)=>s*m.bonusOdds,1).toFixed(2)+"</div>"+shareButton("Bonus")+"</div>"+bonus.map(bonusCard).join(""):'<div class="card">Hakuna Bonus leo.</div>'),
  "Standings":()=>standingsHTML(),
  "History":()=>{
    const list=[...history].sort((a,b)=>b.date.localeCompare(a.date)||a.time.localeCompare(b.time));
@@ -548,6 +560,7 @@ function showPage(name,keepScroll){
  currentPage=name;
  app.innerHTML=(name==="Home"?"":'<button class="back" onclick="showPage(\'Home\')">← Rudi Home</button>')+pages[name]();
  if(!keepScroll)window.scrollTo(0,0);
+ updateLiveFab();
  if(name==="Standings"&&!standingsCache[standingsCode])setStandings(standingsCode);
 }
 function showMatch(id,fromPage){
@@ -580,6 +593,7 @@ async function refreshLive(){
  safest=safest.map(upd);bonus=bonus.map(upd);twoPlus=twoPlus.map(upd);analyzedAll=analyzedAll.map(upd);
  recordPicks(placedPicks(safest,bonus,twoPlus));
  await updateHistory();
+ updateLiveFab();
  const y=window.scrollY;
  showPage(currentPage,true);
  window.scrollTo(0,y);
@@ -587,6 +601,7 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
+ updateLiveFab();
  const frozen=loadJSON("huncho-safest-v35-"+LEO,null);
  const frozenBonus=loadJSON("huncho-bonus-v35-"+LEO,null);
  const frozenTwo=loadJSON("huncho-twoplus-v35-"+LEO,null);
