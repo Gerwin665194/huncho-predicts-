@@ -84,74 +84,81 @@ async function fetchDay(date){
  const seen=new Map();all.forEach(m=>seen.set(m.id,m));
  return [...seen.values()].sort((a,b)=>a.time.localeCompare(b.time));
 }
+// Deep stats: mechi 10 za mwisho, uzito kwa za karibuni, home/away split
 async function teamStats(code,teamId){
  try{
   const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+code+"/teams/"+teamId+"/schedule");
   if(!r.ok)return null;
   const j=await r.json();
-  const done=(j.events||[]).filter(e=>e.status&&e.status.type.completed&&parts(new Date(e.date))<LEO).slice(-5);
-  if(done.length<3)return null;
-  let gf=0,ga=0,w=0,d=0,l=0,scored=0,under45=0,over15=0,close=0,close2=0;const form=[];
-  done.forEach(e=>{
+  const done=(j.events||[]).filter(e=>e.status&&e.status.type.completed&&parts(new Date(e.date))<LEO).slice(-10);
+  if(done.length<5)return null;
+  let W=0,gf=0,ga=0,pts=0,scored=0,clean=0,btts=0,over15=0,under45=0,close2=0,draws=0,unbeaten=0;
+  let hW=0,hGf=0,hGa=0,aW=0,aGf=0,aGa=0;const form=[];const margins=[];
+  done.forEach((e,i)=>{
+   const w=0.7+0.3*(i/(done.length-1||1)); // za karibuni zina uzito zaidi
    const c=e.competitions[0].competitors,me=c.find(x=>String(x.team.id)===String(teamId)),opp=c.find(x=>String(x.team.id)!==String(teamId));
    const a=scoreVal(me.score),b=scoreVal(opp.score);
-   gf+=a;ga+=b;if(a>=1)scored++;if(a+b<=4)under45++;if(a+b>=2)over15++;if(b-a<=1)close++;if(b-a<=1)close2++;
-   if(a>b){w++;form.push("W")}else if(a===b){d++;form.push("D")}else{l++;form.push("L")}
+   W+=w;gf+=a*w;ga+=b*w;margins.push(a-b);
+   if(me.homeAway==="home"){hW+=w;hGf+=a*w;hGa+=b*w}else{aW+=w;aGf+=a*w;aGa+=b*w}
+   if(a>=1)scored+=w;if(b===0)clean+=w;if(a>=1&&b>=1)btts+=w;
+   if(a+b>=2)over15+=w;if(a+b<=4)under45+=w;if(b-a<=1)close2+=w;
+   if(a>b){pts+=3*w;unbeaten+=w;form.push("W")}else if(a===b){pts+=w;draws+=w;unbeaten+=w;form.push("D")}else form.push("L");
   });
-  const n=done.length;
-  return{n,gf:gf/n,ga:ga/n,w,d,l,form:form.join(" "),scored:scored/n,
-   under45:under45/n,over15:over15/n,close:close/n,close2:close2/n,unbeaten:(w+d)/n,draw:d/n,ppg:(w*3+d)/n};
+  const mean=margins.reduce((s,x)=>s+x,0)/margins.length;
+  const variance=margins.reduce((s,x)=>s+(x-mean)*(x-mean),0)/margins.length;
+  return{n:done.length,gf:gf/W,ga:ga/W,ppg:pts/W,form:form.slice(-5).join(" "),
+   scored:scored/W,clean:clean/W,btts:btts/W,over15:over15/W,under45:under45/W,close2:close2/W,
+   draw:draws/W,unbeaten:unbeaten/W,variance,
+   homeGf:hW?hGf/hW:gf/W,homeGa:hW?hGa/hW:ga/W,awayGf:aW?aGf/aW:gf/W,awayGa:aW?aGa/aW:ga/W,
+   w:form.filter(x=>x==="W").length,d:form.filter(x=>x==="D").length};
  }catch(e){return null}
 }
-function recordStats(rec){
- const p=String(rec||"").split("-").map(Number);
- if(p.length<3||p.some(isNaN))return null;
- const w=p[0],l=p[1],d=p[2],n=w+d+l;if(!n)return null;
- return{n:5,gf:1.4,ga:1.2,w:Math.round(w/n*5),d:Math.round(d/n*5),l:Math.round(l/n*5),
-  form:"Rekodi "+rec,scored:0.8,under45:0.9,over15:0.8,close:0.85,close2:0.9,
-  unbeaten:(w+d)/n,draw:d/n,ppg:(w*3+d)/n};
-}
+function fact(n){let f=1;for(let i=2;i<=n;i++)f*=i;return f}
+function poisPmf(lam,k){return Math.exp(-lam)*Math.pow(lam,k)/fact(k)}
 async function analyze(m){
- let [h,a]=await Promise.all([teamStats(m.code,m.homeId),teamStats(m.code,m.awayId)]);
- if(!h)h=recordStats(m.homeRecord);
- if(!a)a=recordStats(m.awayRecord);
- if(!h||!a)return null;
- const avgGoals=((h.gf+h.ga+a.gf+a.ga)/2)*0.7+m.leagueGoals*0.3;
- const leagueNote=m.league+" ina wastani wa magoli "+m.leagueGoals.toFixed(1)+" kwa mechi";
- let hw=38+(h.ppg-a.ppg)*12+(h.gf-h.ga-a.gf+a.ga)*5;
- let aw=32+(a.ppg-h.ppg)*12+(a.gf-a.ga-h.gf+h.ga)*5;
- hw=Math.max(8,Math.min(78,hw));aw=Math.max(6,Math.min(74,aw));
- let dr=Math.max(10,100-hw-aw);const tot=hw+dr+aw;
- let prob={home:Math.round(hw/tot*100),draw:Math.round(dr/tot*100)};
+ const [h,a]=await Promise.all([teamStats(m.code,m.homeId),teamStats(m.code,m.awayId)]);
+ if(!h||!a)return null; // data haitoshi: mechi inatupwa, haiwekwi ili mradi
+ const leagueAvg=m.leagueGoals/2;
+ // Nguvu ya kushambulia/kulinda dhidi ya wastani wa ligi, kwa home/away split
+ const hAtt=((h.homeGf*0.6+h.gf*0.4)/leagueAvg),aDef=((a.awayGa*0.6+a.ga*0.4)/leagueAvg);
+ const aAtt=((a.awayGf*0.6+a.gf*0.4)/leagueAvg),hDef=((h.homeGa*0.6+h.ga*0.4)/leagueAvg);
+ let lamH=leagueAvg*hAtt*aDef*1.12; // faida ya nyumbani
+ let lamA=leagueAvg*aAtt*hDef*0.92;
+ lamH=Math.max(0.25,Math.min(3.6,lamH));lamA=Math.max(0.2,Math.min(3.2,lamA));
+ // Jedwali la matokeo yote 0-0 hadi 6-6, na marekebisho ya sare za magoli machache
+ const P={home:0,draw:0,away:0,over15:0,under45:0,homeScore:0,awayScore:0,homeHandicap:0,awayHandicap:0};
+ let totalP=0,bestScore="",bestP=0;
+ for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){
+  let p=poisPmf(lamH,i)*poisPmf(lamA,j);
+  if(i===j&&i<=1)p*=1.12; // sare za 0-0 na 1-1 hutokea zaidi ya Poisson inavyosema
+  totalP+=p;
+  if(i>j)P.home+=p;else if(i===j)P.draw+=p;else P.away+=p;
+  if(i+j>=2)P.over15+=p;if(i+j<=4)P.under45+=p;
+  if(i>=1)P.homeScore+=p;if(j>=1)P.awayScore+=p;
+  if(i+2>j)P.homeHandicap+=p;if(j+2>i)P.awayHandicap+=p;
+  if(p>bestP){bestP=p;bestScore=i+"-"+j}
+ }
+ Object.keys(P).forEach(k=>P[k]/=totalP);
+ const prob={home:Math.round(P.home*100),draw:Math.round(P.draw*100)};
  prob.away=100-prob.home-prob.draw;
- const pois=(lam,k)=>{let s=0,f=1;for(let i=0;i<=k;i++){if(i)f*=i;s+=Math.pow(lam,i)/f}return Math.exp(-lam)*s};
- const homeGoals=Math.max(0.3,(h.gf+a.ga)/2),awayGoals=Math.max(0.3,(a.gf+h.ga)/2);
+ // Adhabu ya kutokuwa na uhakika: data chache au matokeo yanayobadilika sana
+ const uncertainty=Math.min(10,(10-Math.min(h.n,a.n))*0.8+Math.max(h.variance,a.variance)*1.2);
+ const mk=(pick,type,side,p,reason)=>({pick,type,side,p,reason,
+  conf:Math.max(55,Math.min(94,Math.round(p*100-uncertainty))),
+  odds:Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,p)))).toFixed(2)});
  const options=[
-  {pick:"Over 1.5 Goals",type:"Over 1.5",p:1-pois(avgGoals,1),score:(h.over15+a.over15)/2*55+Math.min(avgGoals,3.4)*11-12,
-   reason:"Mechi za mwisho za timu zote mbili zimekuwa na magoli, wastani unaotarajiwa ni "+avgGoals.toFixed(1)+". "+leagueNote},
-  {pick:"1/2 (Home or Away)",type:"1/2",p:1-prob.draw/100,score:(1-(h.draw+a.draw)/2)*70+Math.abs(h.w-a.w)*4,
-   reason:"Timu hizi hazitoi sare mara nyingi kwenye mechi zao za mwisho"},
-  {pick:"1X",type:"1X",side:"home",p:(prob.home+prob.draw)/100,score:h.unbeaten*50+(1-a.unbeaten)*32+(h.w-a.w)*3,
-   reason:m.home+" haijapoteza mechi "+(h.w+h.d)+" kati ya "+h.n+" za mwisho, form "+h.form},
-  {pick:"2X",type:"2X",side:"away",p:(prob.away+prob.draw)/100,score:a.unbeaten*50+(1-h.unbeaten)*32+(a.w-h.w)*3,
-   reason:m.away+" haijapoteza mechi "+(a.w+a.d)+" kati ya "+a.n+" za mwisho, form "+a.form},
-  {pick:"Under 4.5 Goals",type:"Under 4.5",p:pois(avgGoals,4),score:(h.under45+a.under45)/2*55+Math.max(0,(3.4-avgGoals))*10-14,
-   reason:"Wastani wa magoli unaotarajiwa ni "+avgGoals.toFixed(1)+" kwa mechi. "+leagueNote},
-  {pick:m.home+" Over 0.5 Goals",type:"Team Over 0.5",side:"home",p:1-Math.exp(-homeGoals),score:h.scored*58+a.ga*14+(m.leagueGoals-2.7)*4-7,
-   reason:m.home+" imefunga kwenye mechi "+Math.round(h.scored*h.n)+" kati ya "+h.n+" za mwisho"},
-  {pick:m.away+" Over 0.5 Goals",type:"Team Over 0.5",side:"away",p:1-Math.exp(-awayGoals),score:a.scored*58+h.ga*14+(m.leagueGoals-2.7)*4-7,
-   reason:m.away+" imefunga kwenye mechi "+Math.round(a.scored*a.n)+" kati ya "+a.n+" za mwisho"},
-  {pick:m.home+" Handicap (2:0)",type:"Handicap",side:"home",p:Math.min(0.95,h.close2*0.65+(1-prob.away/100)*0.35),score:h.close2*58+(a.gf<2?14:0)-9,
-   reason:m.home+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 2:0"},
-  {pick:m.away+" Handicap (0:2)",type:"Handicap",side:"away",p:Math.min(0.95,a.close2*0.65+(1-prob.home/100)*0.35),score:a.close2*58+(h.gf<2?14:0)-9,
-   reason:m.away+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 0:2"},
-  {pick:m.home+" Draw No Bet",type:"Draw No Bet",side:"home",p:prob.home/(prob.home+prob.away),score:h.w/h.n*48+(1-a.w/a.n)*34+(h.gf-a.gf)*5,
-   reason:m.home+" imeshinda mechi "+h.w+" kati ya "+h.n+" za mwisho, sare inarudisha dau"},
-  {pick:m.away+" Draw No Bet",type:"Draw No Bet",side:"away",p:prob.away/(prob.home+prob.away),score:a.w/a.n*48+(1-h.w/h.n)*34+(a.gf-h.gf)*5,
-   reason:m.away+" imeshinda mechi "+a.w+" kati ya "+a.n+" za mwisho, sare inarudisha dau"}
- ].map(o=>({...o,conf:Math.max(60,Math.min(92,Math.round(o.score))),
-   odds:Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,o.p)))).toFixed(2)}))
-  .sort((x,y)=>y.score-x.score);
+  mk("Over 1.5 Goals","Over 1.5","",P.over15,"Magoli yanayotarajiwa ni "+(lamH+lamA).toFixed(1)+", "+m.home+" inafunga "+h.gf.toFixed(1)+" na "+m.away+" inafunga "+a.gf.toFixed(1)+" kwa mechi"),
+  mk("1/2 (Home or Away)","1/2","",1-P.draw,"Nafasi ya sare ni "+prob.draw+"% tu kwa jedwali la matokeo"),
+  mk("1X","1X","home",P.home+P.draw,m.home+" nyumbani inafunga "+h.homeGf.toFixed(1)+" na kufungwa "+h.homeGa.toFixed(1)+", form "+h.form),
+  mk("2X","2X","away",P.away+P.draw,m.away+" ugenini inafunga "+a.awayGf.toFixed(1)+" na kufungwa "+a.awayGa.toFixed(1)+", form "+a.form),
+  mk("Under 4.5 Goals","Under 4.5","",P.under45,"Magoli yanayotarajiwa ni "+(lamH+lamA).toFixed(1)+" kwa mechi"),
+  mk(m.home+" Over 0.5 Goals","Team Over 0.5","home",P.homeScore,m.home+" imefunga kwenye "+Math.round(h.scored*100)+"% ya mechi zake, inatarajiwa kufunga "+lamH.toFixed(1)),
+  mk(m.away+" Over 0.5 Goals","Team Over 0.5","away",P.awayScore,m.away+" imefunga kwenye "+Math.round(a.scored*100)+"% ya mechi zake, inatarajiwa kufunga "+lamA.toFixed(1)),
+  mk(m.home+" Handicap (2:0)","Handicap","home",P.homeHandicap,m.home+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 2:0"),
+  mk(m.away+" Handicap (0:2)","Handicap","away",P.awayHandicap,m.away+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 0:2"),
+  mk(m.home+" Draw No Bet","Draw No Bet","home",P.home/(P.home+P.away),m.home+" ina nafasi ya kushinda "+prob.home+"% dhidi ya "+prob.away+"%, sare inarudisha dau"),
+  mk(m.away+" Draw No Bet","Draw No Bet","away",P.away/(P.home+P.away),m.away+" ina nafasi ya kushinda "+prob.away+"% dhidi ya "+prob.home+"%, sare inarudisha dau")
+ ].sort((x,y)=>y.conf-x.conf);
  const best=options[0];
  const bonusOptions=options
   .filter(o=>["Handicap","Team Over 0.5","Under 4.5"].includes(o.type))
@@ -162,10 +169,9 @@ async function analyze(m){
    const bigTeam=winProb>=55||(me.ppg-opp.ppg)>=0.6||me.gf>=1.9;
    return !bigTeam;
   })
-  .map(o=>({pick:o.pick,type:o.type,reason:o.reason,
-   conf:Math.round(Math.max(0.5,Math.min(0.95,o.p))*100),odds:o.odds}));
+  .map(o=>({pick:o.pick,type:o.type,reason:o.reason,conf:Math.round(o.p*100),odds:o.odds}));
  return{...m,pick:best.pick,type:best.type,side:best.side||"",p:best.p,reason:best.reason,
-  h,a,conf:best.conf,prob,odds:best.odds,options,bonusOptions};
+  h,a,conf:best.conf,prob,odds:best.odds,options,bonusOptions,lamH,lamA,bestScore};
 }
 function normName(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\b(fc|cf|sc|ac|the|club|de|city|united|utd)\b/g," ").replace(/\s+/g," ").trim()}
 function findShares(obj,depth){
@@ -212,13 +218,25 @@ function consensusScore(opt,shares){
  if(opt.side==="away")return shares.away+shares.draw*0.5;
  return null;
 }
+function riskGuard(m,o){
+ const ppgDiff=Math.abs(m.h.ppg-m.a.ppg);
+ if(o.type==="1/2"&&(m.prob.draw>23||ppgDiff<0.7))return false;
+ if(o.type==="Draw No Bet"){
+  const win=o.side==="home"?m.prob.home:m.prob.away;
+  if(win<50)return false;
+ }
+ if(o.type==="1X"&&m.prob.away>35)return false;
+ if(o.type==="2X"&&m.prob.home>35)return false;
+ return true;
+}
 function buildTwoPlus(pool,cons){
- const tiers=[[75,0.72],[72,0.68],[70,0.65],[65,0.60],[60,0.55]];
+ const tiers=[[78,0.80],[75,0.76],[72,0.72],[70,0.68]];
  for(const [minConf,minP] of tiers){
   const candidates=[];
   pool.filter(m=>!m.finished&&!m.live).forEach(m=>{
    const shares=consensusFor(m,cons);
    const opts=m.options
+    .filter(o=>riskGuard(m,o))
     .filter(o=>o.conf>=minConf&&o.p>=minP&&Number(o.odds)>=1.08)
     .map(o=>{
      const cs=consensusScore(o,shares);
@@ -234,7 +252,6 @@ function buildTwoPlus(pool,cons){
      fromConsensus:!!o.agrees,source:o.agrees?"Consensus + Stats":"AI yetu"});
    }
   });
-  // Mechi za consensus kwanza, kisha AI yetu kujaza hadi 6
   candidates.sort((a,b)=>(b.fromConsensus-a.fromConsensus)||(b.finalScore-a.finalScore));
   const slip=[];let total=1;
   for(const m of candidates){
@@ -295,7 +312,7 @@ const pages={
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+", consensus kwanza, option zenye mashaka zimerekebishwa baada ya deep analysis.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo.</div>'),
+ "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+", consensus kwanza, kila market imetokana na jedwali la matokeo na kupita kinga za hatari.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo.</div>'),
  "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Handicap, Team Over 0.5 na Under 4.5, confidence zaidi ya 75% tu.</p>"+(bonus.length?bonus.map(bonusCard).join(""):'<div class="card">Hakuna mechi zenye confidence zaidi ya 75% leo.</div>'),
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
@@ -315,10 +332,11 @@ function showMatch(id){
  +'<div><img class="logo" src="'+m.awayLogo+'"><p>'+m.away+'</p></div></div></div>'
  +'<div class="card"><div class="row"><h3>🤖 AI Prediction</h3><span class="conf">AI Confidence '+m.conf+'%</span></div>'
  +probRow("Home Win",m.prob.home)+probRow("Draw",m.prob.draw)+probRow("Away Win",m.prob.away)
- +'<p>Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p></div>'
+ +'<p>Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'
+ +'<p class="muted">Magoli yanayotarajiwa: '+m.home+" "+m.lamH.toFixed(1)+" - "+m.lamA.toFixed(1)+" "+m.away+" • Matokeo yanayowezekana zaidi: "+m.bestScore+"</p></div>"
  +'<div class="card"><h3>AI Trend Analysis</h3>'
- +'<p>Form '+m.home+': '+m.h.form+' (kufunga '+m.h.gf.toFixed(1)+', kufungwa '+m.h.ga.toFixed(1)+' kwa mechi)</p>'
- +'<p>Form '+m.away+': '+m.a.form+' (kufunga '+m.a.gf.toFixed(1)+', kufungwa '+m.a.ga.toFixed(1)+' kwa mechi)</p>'
+ +'<p>Form '+m.home+': '+m.h.form+' (nyumbani kufunga '+m.h.homeGf.toFixed(1)+', kufungwa '+m.h.homeGa.toFixed(1)+')</p>'
+ +'<p>Form '+m.away+': '+m.a.form+' (ugenini kufunga '+m.a.awayGf.toFixed(1)+', kufungwa '+m.a.awayGa.toFixed(1)+')</p>'
  +'<p>'+m.reason+'.</p></div>';
  window.scrollTo(0,0);
 }
@@ -334,9 +352,9 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v22-"+LEO,null);
- const frozenBonus=loadJSON("huncho-bonus-v22-"+LEO,null);
- const frozenTwo=loadJSON("huncho-twoplus-v22-"+LEO,null);
+ const frozen=loadJSON("huncho-safest-v24-"+LEO,null);
+ const frozenBonus=loadJSON("huncho-bonus-v24-"+LEO,null);
+ const frozenTwo=loadJSON("huncho-twoplus-v24-"+LEO,null);
  if(frozen&&frozen.length&&frozenTwo&&frozenTwo.length){
   const upd=f=>{const t=today.find(x=>x.id===f.id);
    return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
@@ -345,7 +363,6 @@ async function refreshLive(){
   twoPlus=frozenTwo.map(upd);
  }else{
   const cons=await fetchConsensus();
-  // Mechi za consensus zichambuliwe kwanza, hata kama si za Safest
   const ordered=[...today].sort((a,b)=>(consensusFor(b,cons)?1:0)-(consensusFor(a,cons)?1:0));
   const candidates=ordered.filter(m=>!m.finished&&m.league!=="South Africa Premiership").slice(0,90);
   const analyzed=[];
@@ -356,6 +373,7 @@ async function refreshLive(){
   analyzed.sort((a,b)=>b.conf-a.conf);
   const perLeague={};safest=[];
   for(const m of analyzed){
+   if(m.conf<75)continue;
    if((perLeague[m.league]||0)>=3)continue;
    perLeague[m.league]=(perLeague[m.league]||0)+1;
    safest.push(m);
@@ -376,9 +394,9 @@ async function refreshLive(){
    }
   }
   twoPlus=buildTwoPlus(analyzed,cons);
-  if(safest.length)saveJSON("huncho-safest-v22-"+LEO,safest);
-  if(bonus.length)saveJSON("huncho-bonus-v22-"+LEO,bonus);
-  if(twoPlus.length)saveJSON("huncho-twoplus-v22-"+LEO,twoPlus);
+  if(safest.length)saveJSON("huncho-safest-v24-"+LEO,safest);
+  if(bonus.length)saveJSON("huncho-bonus-v24-"+LEO,bonus);
+  if(twoPlus.length)saveJSON("huncho-twoplus-v24-"+LEO,twoPlus);
  }
  recordPicks(safest);
  await updateHistory();
