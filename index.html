@@ -52,10 +52,15 @@ function didWin(pick,hs,as,home,away){
  if(pick==="1X")return hs>=as;
  if(pick==="2X")return as>=hs;
  if(pick==="Under 4.5 Goals")return hs+as<=4;
+ if(pick==="Multigoals 1-4")return hs+as>=1&&hs+as<=4;
  if(pick===home+" Over 0.5 Goals")return hs>=1;
  if(pick===away+" Over 0.5 Goals")return as>=1;
  if(pick===home+" Handicap (2:0)")return hs+2>as;
  if(pick===away+" Handicap (0:2)")return as+2>hs;
+ if(pick===home+" European Handicap (+2)")return hs+2>as;
+ if(pick===away+" European Handicap (+2)")return as+2>hs;
+ if(pick===home+" European Handicap (-1)")return hs-1>as;
+ if(pick===away+" European Handicap (-1)")return as-1>hs;
  if(pick===home+" Draw No Bet")return hs===as?null:hs>as;
  if(pick===away+" Draw No Bet")return hs===as?null:as>hs;
  return false}
@@ -135,7 +140,8 @@ async function analyze(m){
  let lamH=leagueAvg*hAtt*aDef*1.12;
  let lamA=leagueAvg*aAtt*hDef*0.92;
  lamH=Math.max(0.25,Math.min(3.6,lamH));lamA=Math.max(0.2,Math.min(3.2,lamA));
- const P={home:0,draw:0,away:0,over15:0,under45:0,homeScore:0,awayScore:0,homeHandicap:0,awayHandicap:0};
+ const P={home:0,draw:0,away:0,over15:0,under45:0,multigoals14:0,homeScore:0,awayScore:0,
+  homeHandicap:0,awayHandicap:0,homeEuroMinus1:0,awayEuroMinus1:0};
  let totalP=0,bestScore="",bestP=0;
  for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){
   let p=poisPmf(lamH,i)*poisPmf(lamA,j);
@@ -143,8 +149,10 @@ async function analyze(m){
   totalP+=p;
   if(i>j)P.home+=p;else if(i===j)P.draw+=p;else P.away+=p;
   if(i+j>=2)P.over15+=p;if(i+j<=4)P.under45+=p;
+  if(i+j>=1&&i+j<=4)P.multigoals14+=p;
   if(i>=1)P.homeScore+=p;if(j>=1)P.awayScore+=p;
   if(i+2>j)P.homeHandicap+=p;if(j+2>i)P.awayHandicap+=p;
+  if(i-1>j)P.homeEuroMinus1+=p;if(j-1>i)P.awayEuroMinus1+=p;
   if(p>bestP){bestP=p;bestScore=i+"-"+j}
  }
  Object.keys(P).forEach(k=>P[k]/=totalP);
@@ -160,19 +168,29 @@ async function analyze(m){
   mk("1X","1X","home",P.home+P.draw,m.home+" nyumbani inafunga "+h.homeGf.toFixed(1)+" na kufungwa "+h.homeGa.toFixed(1)+", form "+h.form),
   mk("2X","2X","away",P.away+P.draw,m.away+" ugenini inafunga "+a.awayGf.toFixed(1)+" na kufungwa "+a.awayGa.toFixed(1)+", form "+a.form),
   mk("Under 4.5 Goals","Under 4.5","",P.under45,"Magoli yanayotarajiwa ni "+(lamH+lamA).toFixed(1)+" kwa mechi"),
+  mk("Multigoals 1-4","Multigoals 1-4","",P.multigoals14,"Magoli yanayotarajiwa ni "+(lamH+lamA).toFixed(1)+", mechi inaelekea kuisha na magoli 1 hadi 4"),
   mk(m.home+" Over 0.5 Goals","Team Over 0.5","home",P.homeScore,m.home+" imefunga kwenye "+Math.round(h.scored*100)+"% ya mechi 5 za mwisho, inatarajiwa kufunga "+lamH.toFixed(1)),
   mk(m.away+" Over 0.5 Goals","Team Over 0.5","away",P.awayScore,m.away+" imefunga kwenye "+Math.round(a.scored*100)+"% ya mechi 5 za mwisho, inatarajiwa kufunga "+lamA.toFixed(1)),
   mk(m.home+" Handicap (2:0)","Handicap","home",P.homeHandicap,m.home+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 2:0"),
   mk(m.away+" Handicap (0:2)","Handicap","away",P.awayHandicap,m.away+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 0:2"),
+  mk(m.home+" European Handicap (+2)","European Handicap","home",P.homeHandicap,m.home+" inaanza na uongozi wa magoli 2, inashinda ikipoteza kwa goli 1, ikitoa sare au ikishinda"),
+  mk(m.away+" European Handicap (+2)","European Handicap","away",P.awayHandicap,m.away+" inaanza na uongozi wa magoli 2, inashinda ikipoteza kwa goli 1, ikitoa sare au ikishinda"),
+  mk(m.home+" European Handicap (-1)","European Handicap","home",P.homeEuroMinus1,m.home+" inashinda kwa tofauti ya magoli 2 au zaidi"),
+  mk(m.away+" European Handicap (-1)","European Handicap","away",P.awayEuroMinus1,m.away+" inashinda kwa tofauti ya magoli 2 au zaidi"),
   mk(m.home+" Draw No Bet","Draw No Bet","home",P.home/(P.home+P.away),m.home+" ina nafasi ya kushinda "+prob.home+"% dhidi ya "+prob.away+"%, sare inarudisha dau"),
   mk(m.away+" Draw No Bet","Draw No Bet","away",P.away/(P.home+P.away),m.away+" ina nafasi ya kushinda "+prob.away+"% dhidi ya "+prob.home+"%, sare inarudisha dau")
  ].sort((x,y)=>y.conf-x.conf);
  const best=options[0];
+ // Bonus: Multigoals 1-4, European Handicap, Under 4.5, Team Over 0.5
  const bonusOptions=options
-  .filter(o=>["Handicap","Team Over 0.5","Under 4.5"].includes(o.type))
+  .filter(o=>["Multigoals 1-4","European Handicap","Under 4.5","Team Over 0.5"].includes(o.type))
   .filter(o=>riskGuard({h,a,prob},o))
   .filter(o=>{
-   if(o.type!=="Handicap")return true;
+   if(o.type!=="European Handicap")return true;
+   if(o.pick.includes("(-1)")){
+    const winProb=o.side==="home"?prob.home:prob.away;
+    return winProb>=60;
+   }
    const me=o.side==="home"?h:a,opp=o.side==="home"?a:h;
    const winProb=o.side==="home"?prob.home:prob.away;
    const bigTeam=winProb>=55||(me.ppg-opp.ppg)>=0.6||me.gf>=1.9;
@@ -248,7 +266,8 @@ function statusLine(m){
  return "";
 }
 function fixtureCard(m){return '<div class="card"><div class="muted">'+m.league+" • Today, "+m.time+(m.live?' • <span class="live">LIVE</span>':"")+'</div><div class="teams"><span><img class="smalllogo" src="'+m.homeLogo+'"> '+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+' <img class="smalllogo" src="'+m.awayLogo+'"></span></div>'+statusLine(m)+"</div>"}
-function pickCard(m){return '<div class="card"><div class="row"><span class="muted">Today, '+m.time+'</span><span class="conf">'+(m.conf>=80?"High Conf":"Conf "+m.conf+"%")+'</span></div><div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.conf+'%"></div></div><p></p><button class="btn" onclick="showMatch(\''+m.id+'\')">Learn more</button></div>'}
+// fromPage: ukurasa uliotoka, ili kurudi pale pale
+function pickCard(m,fromPage){return '<div class="card"><div class="row"><span class="muted">Today, '+m.time+'</span><span class="conf">'+(m.conf>=80?"High Conf":"Conf "+m.conf+"%")+'</span></div><div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.conf+'%"></div></div><p></p><button class="btn" onclick="showMatch(\''+m.id+'\',\''+fromPage+'\')">Learn more</button></div>'}
 function bonusCard(m){return '<div class="card"><div class="row"><span class="muted">Today, '+m.time+'</span><span class="conf">Conf '+m.bonusConf+'%</span></div><div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.bonusPick+'</b> • Odds '+m.bonusOdds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.bonusConf+'%"></div></div><p class="muted">'+m.bonusReason+'</p></div>'}
 function historyCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+" • "+m.time+"</div><h3>"+m.home+" vs "+m.away+'</h3><div class="pick">'+m.pick+"</div><p>"+(m.finished?"FT: <b>"+m.score+"</b> • "+(m.won===null?"↩️ VOID":m.won?"✅ WON":"❌ LOST"):"⏳ Pending, bado haijachezwa")+"</p></div>"}
 const app=document.getElementById("app");
@@ -264,13 +283,13 @@ const pages={
   +tile("🧠","AI Analysis","Auto","Match analysis","Analysis")
   +tile("🕘","Prediction History","Track","Past results","History")
   +tile("🎯","2+ Odds Special",twoPlus.length?twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2):"Auto","Mkeka wa mechi 6+ ("+twoPlus.length+")","TwoPlus")
-  +tile("🎁","Bonus","Auto","Handicap, Team Over 0.5, Under 4.5 ("+bonus.length+")","Bonus")
+  +tile("🎁","Bonus","Auto","Multigoals, Euro Handicap, Under 4.5, Team 0.5 ("+bonus.length+")","Bonus")
   +'</div><div class="wide"><h3>Risk Control</h3><p>Kuzuia kuonyesha predictions zenye ushahidi mdogo na kufuatilia makosa ya mfumo.</p></div>',
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
- "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
- "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+" zilizochaguliwa kwa deep analysis ya mechi 5 za mwisho, kila market imepita kinga za hatari.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo. Zilizochambuliwa: '+analyzedCount+"</div>"),
- "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Handicap, Team Over 0.5 na Under 4.5, confidence zaidi ya 80% tu.</p>"+(bonus.length?bonus.map(bonusCard).join(""):'<div class="card">Hakuna mechi zenye confidence zaidi ya 80% leo.</div>'),
+ "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(m=>pickCard(m,"Analysis")).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
+ "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(m=>pickCard(m,"Safest")).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
+ "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+" zilizochaguliwa kwa deep analysis ya mechi 5 za mwisho, kila market imepita kinga za hatari.</p></div>"+twoPlus.map(m=>pickCard(m,"TwoPlus")).join(""):'<div class="card">Hakuna mechi za kutosha leo. Zilizochambuliwa: '+analyzedCount+"</div>"),
+ "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Multigoals 1-4, European Handicap 3 Way, Under 4.5 na Team Over 0.5, confidence zaidi ya 80% tu.</p>"+(bonus.length?bonus.map(bonusCard).join(""):'<div class="card">Hakuna mechi zenye confidence zaidi ya 80% leo.</div>'),
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
 };
@@ -279,10 +298,11 @@ function showPage(name){
  app.innerHTML=(name==="Home"?"":'<button class="back" onclick="showPage(\'Home\')">← Rudi Home</button>')+pages[name]();
  window.scrollTo(0,0);
 }
-function showMatch(id){
+function showMatch(id,fromPage){
  const m=safest.find(x=>String(x.id)===String(id))||twoPlus.find(x=>String(x.id)===String(id));if(!m)return;
  currentPage="Detail";
- app.innerHTML='<button class="back" onclick="showPage(\'Safest\')">← Match AI</button>'
+ const backTo=fromPage||"Safest";
+ app.innerHTML='<button class="back" onclick="showPage(\''+backTo+'\')">← Rudi</button>'
  +'<div class="detailhead"><div class="detailteams">'
  +'<div><img class="logo" src="'+m.homeLogo+'"><p>'+m.home+'</p></div>'
  +'<div><p class="muted">'+m.league+'</p><p>Today</p><h3>'+m.time+'</h3><span class="badge">VS</span>'+statusLine(m)+'</div>'
@@ -309,9 +329,9 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v28-"+LEO,null);
- const frozenBonus=loadJSON("huncho-bonus-v28-"+LEO,null);
- const frozenTwo=loadJSON("huncho-twoplus-v28-"+LEO,null);
+ const frozen=loadJSON("huncho-safest-v29-"+LEO,null);
+ const frozenBonus=loadJSON("huncho-bonus-v29-"+LEO,null);
+ const frozenTwo=loadJSON("huncho-twoplus-v29-"+LEO,null);
  if(frozen&&frozen.length&&frozenTwo&&frozenTwo.length){
   const upd=f=>{const t=today.find(x=>x.id===f.id);
    return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
@@ -336,7 +356,7 @@ async function refreshLive(){
    safest.push(m);
    if(safest.length>=12)break;
   }
-  const types=["Handicap","Team Over 0.5","Under 4.5"];
+  const types=["Multigoals 1-4","European Handicap","Under 4.5","Team Over 0.5"];
   const queues=types.map(t=>analyzed
    .map(m=>{const o=m.bonusOptions.filter(x=>x.type===t).sort((x,y)=>y.conf-x.conf)[0];
     return o&&o.conf>80&&o.p>=0.82?{...m,bonusPick:o.pick,bonusType:o.type,bonusReason:o.reason,bonusConf:o.conf,bonusOdds:o.odds}:null})
@@ -351,9 +371,9 @@ async function refreshLive(){
    }
   }
   twoPlus=buildTwoPlus(analyzed);
-  if(safest.length)saveJSON("huncho-safest-v28-"+LEO,safest);
-  if(bonus.length)saveJSON("huncho-bonus-v28-"+LEO,bonus);
-  if(twoPlus.length)saveJSON("huncho-twoplus-v28-"+LEO,twoPlus);
+  if(safest.length)saveJSON("huncho-safest-v29-"+LEO,safest);
+  if(bonus.length)saveJSON("huncho-bonus-v29-"+LEO,bonus);
+  if(twoPlus.length)saveJSON("huncho-twoplus-v29-"+LEO,twoPlus);
  }
  recordPicks(safest);
  await updateHistory();
