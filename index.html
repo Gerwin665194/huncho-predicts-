@@ -7,7 +7,7 @@
 html,body{overflow-x:hidden}
 body{margin:0;font-family:'Segoe UI',Arial,sans-serif;color:#eef2ff;
  background:linear-gradient(160deg,#0b1026 0%,#101a3a 45%,#0a1f2e 100%);min-height:100vh}
-.wrap{max-width:520px;margin:0 auto;padding:20px 14px 100px}
+.wrap{max-width:520px;margin:0 auto;padding:20px 14px 34px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 h1{margin:0;font-size:26px;letter-spacing:.5px;
  background:linear-gradient(90deg,#00e5a0,#00b4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -22,6 +22,18 @@ h1{margin:0;font-size:26px;letter-spacing:.5px;
 .datebox label{color:#9aa7c7;font-size:14px}
 .datebox input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
  border-radius:12px;padding:10px 12px;color:#fff;font-size:15px;color-scheme:dark}
+.livefab{position:relative;margin-left:auto;width:46px;height:46px;flex:none;border-radius:50%;
+ border:2px solid rgba(255,255,255,.35);background:radial-gradient(circle at 35% 30%,#ff6b6b,#d90429);
+ color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ box-shadow:0 6px 16px rgba(217,4,41,.45);font-weight:800;font-size:8px;letter-spacing:.5px;padding:0}
+.livefab .dot{width:8px;height:8px;border-radius:50%;background:#fff;margin-bottom:2px;
+ box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.livefab .count{position:absolute;top:-5px;right:-5px;background:#fff;color:#d90429;
+ min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+ font-size:11px;padding:0 5px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.livefab.off{background:radial-gradient(circle at 35% 30%,#64748b,#334155);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.livefab.off .dot{animation:none;background:#cbd5e1}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tile{border-radius:20px;padding:18px;min-height:150px;cursor:pointer;color:#fff;
  box-shadow:0 8px 20px rgba(0,0,0,.35)}
@@ -78,32 +90,30 @@ h2{margin:14px 0 6px}
 .srow.rel{border-left:3px solid #ff5c5c}
 .pts{font-weight:800;color:#00e5a0}
 .source{background:rgba(0,180,255,.18);color:#38bdf8;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:bold}
-.livefab{position:fixed;right:18px;bottom:22px;width:68px;height:68px;border-radius:50%;
- border:2px solid rgba(255,255,255,.35);background:radial-gradient(circle at 35% 30%,#ff6b6b,#d90429);
- color:#fff;cursor:pointer;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
- box-shadow:0 10px 24px rgba(217,4,41,.45);font-weight:800;font-size:11px;letter-spacing:.5px}
-.livefab .dot{width:12px;height:12px;border-radius:50%;background:#fff;margin-bottom:3px;
- box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:pulse 1.4s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
-.livefab .count{position:absolute;top:-4px;right:-4px;background:#fff;color:#d90429;
- min-width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;
- font-size:13px;padding:0 6px;box-shadow:0 4px 10px rgba(0,0,0,.35)}
-.livefab.off{background:radial-gradient(circle at 35% 30%,#64748b,#334155);box-shadow:0 10px 24px rgba(0,0,0,.4)}
-.livefab.off .dot{animation:none;background:#cbd5e1}
-.livecard{border:1px solid rgba(255,92,92,.35)}
-.livescore{font-size:30px;font-weight:800;text-align:center}
-.livemin{color:#ff5c5c;font-weight:bold;text-align:center}
+.livelist{background:rgba(255,255,255,.06);border:1px solid rgba(255,92,92,.25);
+ border-radius:20px;padding:6px 14px;margin:12px 0}
+.liverow{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.liverow:first-child{border-top:0}
+.livetop{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:8px}
+.livemain{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;gap:8px}
+.liveteam{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-width:0}
+.liveteam span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.liveteam.right{justify-content:flex-end;text-align:right}
+.liveteam img{width:26px;height:26px;object-fit:contain;flex:none}
+.livescore{font-size:22px;font-weight:800;text-align:center;background:rgba(255,92,92,.15);
+ border-radius:12px;padding:6px 0}
+.livepick{margin-top:8px;font-size:13px}
 </style></head><body>
 <div class="wrap">
 <div class="top"><h1>HUNCHO PREDICTS</h1><span class="badge">Planned system</span></div>
 <p class="sub">Football prediction dashboard • <span id="date"></span></p>
 <div class="searchbox"><span>🔍</span><input id="search" type="text" placeholder="Search timu, mechi au market iliyowekwa... mfano Multigoals" oninput="doSearch()"></div>
-<div class="datebox"><label>📅 Siku:</label><input id="searchDate" type="date" onchange="doSearch()"></div>
-<main id="app">Inachambua mechi za leo...</main>
-</div>
+<div class="datebox"><label>📅 Siku:</label><input id="searchDate" type="date" onchange="doSearch()">
 <button id="liveFab" class="livefab off" onclick="showPage('Live')" aria-label="Live matches">
  <span class="dot"></span><span>LIVE</span><span class="count" id="liveCount">0</span>
-</button>
+</button></div>
+<main id="app">Inachambua mechi za leo...</main>
+</div>
 <script>
 const TZ="Africa/Dar_es_Salaam";
 function parts(d){const p={};new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).forEach(x=>p[x.type]=x.value);return p.year+"-"+p.month+"-"+p.day}
@@ -415,14 +425,16 @@ function statusLine(m){
  return "";
 }
 function fixtureCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+", "+m.time+(m.live?' • <span class="live">LIVE</span>':"")+'</div><div class="teams"><span><img class="smalllogo" loading="lazy" src="'+m.homeLogo+'"> '+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+' <img class="smalllogo" loading="lazy" src="'+m.awayLogo+'"></span></div>'+statusLine(m)+"</div>"}
-function liveCard(m){
+function liveRow(m){
  const placed=placedPicks(safest,bonus,twoPlus).filter(p=>p.id===m.id);
- return '<div class="card livecard"><div class="row"><span class="muted">'+m.league+'</span><span class="live">🔴 '+m.minute+"</span></div>"
- +'<div class="detailteams" style="margin-top:14px">'
- +'<div><img class="logo" loading="lazy" src="'+m.homeLogo+'"><p>'+m.home+'</p></div>'
- +'<div><div class="livescore">'+m.score+'</div><div class="livemin">LIVE</div></div>'
- +'<div><img class="logo" loading="lazy" src="'+m.awayLogo+'"><p>'+m.away+'</p></div></div>'
- +(placed.length?placed.map(p=>'<p><span class="source">'+p.source+'</span> <b class="pick">'+p.pick+"</b></p>").join(""):'<p class="muted">Mechi hii haipo kwenye Safest, Bonus wala 2+.</p>')
+ return '<div class="liverow">'
+ +'<div class="livetop"><span class="muted">'+m.league+'</span><span class="live">🔴 '+m.minute+"</span></div>"
+ +'<div class="livemain">'
+ +'<div class="liveteam"><img loading="lazy" src="'+m.homeLogo+'"><span>'+m.home+"</span></div>"
+ +'<div class="livescore">'+m.score+"</div>"
+ +'<div class="liveteam right"><span>'+m.away+'</span><img loading="lazy" src="'+m.awayLogo+'"></div>'
+ +"</div>"
+ +(placed.length?placed.map(p=>'<div class="livepick"><span class="source">'+p.source+'</span> <b class="pick">'+p.pick+"</b></div>").join(""):"")
  +"</div>";
 }
 function pickCard(m,fromPage){return '<div class="card"><div class="row"><span class="muted">'+m.date+", "+m.time+'</span><span class="conf">'+(m.conf>=80?"High Conf":"Conf "+m.conf+"%")+'</span></div>'+(m.source?'<p><span class="source">'+m.source+"</span></p>":"")+'<div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.conf+'%"></div></div><p></p><button class="btn" onclick="showMatch(\''+m.id+'\',\''+fromPage+'\')">Learn more</button></div>'}
@@ -444,8 +456,7 @@ function slipText(kind){
  return txt;
 }
 function shareSlip(kind){
- const txt=slipText(kind);
- window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
+ window.open("https://wa.me/?text="+encodeURIComponent(slipText(kind)),"_blank");
 }
 function shareButton(kind){
  return '<button class="wabtn" onclick="shareSlip(\''+kind+'\')">💬 Share WhatsApp</button>';
@@ -538,7 +549,8 @@ const pages={
  "Live":()=>{
    const live=today.filter(m=>m.live);
    return '<h2><span class="live">🔴 Live Matches</span> ('+live.length+")</h2>"
-    +(live.length?live.map(liveCard).join(""):'<div class="card">Hakuna mechi live kwa sasa. Kitufe cha duara chini kulia kitawaka chekundu mechi ikianza.</div>');
+    +(live.length?'<div class="livelist">'+live.map(liveRow).join("")+"</div>"
+      :'<div class="card">Hakuna mechi live kwa sasa. Kiduara cha Live pembeni ya tarehe kitawaka chekundu mechi ikianza.</div>');
  },
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(m=>pickCard(m,"Safest")).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
