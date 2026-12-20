@@ -4,6 +4,7 @@
 <title>HUNCHO PREDICTS</title>
 <style>
 *{box-sizing:border-box}
+html,body{overflow-x:hidden}
 body{margin:0;font-family:'Segoe UI',Arial,sans-serif;color:#eef2ff;
  background:linear-gradient(160deg,#0b1026 0%,#101a3a 45%,#0a1f2e 100%);min-height:100vh}
 .wrap{max-width:520px;margin:0 auto;padding:20px 14px 34px}
@@ -66,10 +67,12 @@ h2{margin:14px 0 6px}
 .chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.15);
  border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer}
 .chip.active{background:linear-gradient(90deg,#0891b2,#22d3ee);font-weight:bold;border:0}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{color:#9aa7c7;text-align:center;padding:10px 4px;font-size:12px}
-td{text-align:center;padding:10px 4px;border-top:1px solid rgba(255,255,255,.08)}
-td.team{text-align:left;font-weight:600}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+table{width:100%;min-width:430px;border-collapse:collapse;font-size:14px}
+th{color:#9aa7c7;text-align:center;padding:10px 4px;font-size:12px;
+ position:sticky;top:0;background:#141d3d;z-index:1}
+td{text-align:center;padding:10px 4px;border-top:1px solid rgba(255,255,255,.08);white-space:nowrap}
+td.team{text-align:left;font-weight:600;white-space:normal;min-width:130px}
 td img{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:6px}
 tr.ucl td:first-child{border-left:3px solid #00e5a0}
 tr.rel td:first-child{border-left:3px solid #ff5c5c}
@@ -401,16 +404,22 @@ function standingsHTML(){
  else if(!rows.length)body='<div class="card">Msimamo haupatikani kwa sasa.</div>';
  else{
   const trs=rows.map(r=>'<tr class="'+(r.pos<=4?"ucl":r.pos>rows.length-3?"rel":"")+'"><td>'+r.pos+'</td><td class="team"><img src="'+r.logo+'">'+r.name+"</td><td>"+r.played+"</td><td>"+r.won+"</td><td>"+r.drawn+"</td><td>"+r.lost+"</td><td>"+r.gd+'</td><td class="pts">'+r.points+"</td></tr>").join("");
-  body='<div class="card" style="padding:8px 10px"><table><tr><th>#</th><th style="text-align:left">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>'+trs+"</table></div>"
+  body='<div class="card" style="padding:8px 10px"><div class="tablewrap"><table><tr><th>#</th><th style="text-align:left">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>'+trs+"</table></div></div>"
    +'<p class="muted">🟢 Top 4 Champions League • 🔴 3 za mwisho kushuka daraja</p>';
  }
  return "<h2>League Standings</h2><div class=\"chips\">"+chips+"</div>"+body;
 }
 async function setStandings(code){
  standingsCode=code;
- showPage("Standings");
+ const y=window.scrollY;
+ showPage("Standings",true);
+ window.scrollTo(0,y);
  await fetchStandings(code);
- if(currentPage==="Standings")showPage("Standings");
+ if(currentPage==="Standings"){
+  const y2=window.scrollY;
+  showPage("Standings",true);
+  window.scrollTo(0,y2);
+ }
 }
 async function dayData(date){
  if(date===LEO)return{fixtures:today,placed:placedPicks(safest,bonus,twoPlus)};
@@ -437,7 +446,6 @@ async function doSearch(){
  const {fixtures,placed}=await dayData(date);
  if(token!==searchToken)return;
  const query=q.toLowerCase();
- // Market/timu/ligi: mechi ambazo market imewekwa kweli siku hiyo tu
  const results=placed
   .filter(m=>(m.pick+" "+m.type+" "+m.home+" "+m.away+" "+m.league+" "+m.source).toLowerCase().includes(query))
   .sort((a,b)=>b.conf-a.conf);
@@ -473,11 +481,11 @@ const pages={
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
 };
-function showPage(name){
+function showPage(name,keepScroll){
  if(name==="Search"){doSearch();return}
  currentPage=name;
  app.innerHTML=(name==="Home"?"":'<button class="back" onclick="showPage(\'Home\')">← Rudi Home</button>')+pages[name]();
- window.scrollTo(0,0);
+ if(!keepScroll)window.scrollTo(0,0);
  if(name==="Standings"&&!standingsCache[standingsCode])setStandings(standingsCode);
 }
 function showMatch(id,fromPage){
@@ -508,7 +516,11 @@ async function refreshLive(){
   return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
  safest=safest.map(upd);bonus=bonus.map(upd);twoPlus=twoPlus.map(upd);analyzedAll=analyzedAll.map(upd);
  recordPicks(safest);
- if(currentPage!=="Detail"&&currentPage!=="Standings"&&currentPage!=="Search")showPage(currentPage);
+ if(!["Detail","Standings","Search"].includes(currentPage)){
+  const y=window.scrollY;
+  showPage(currentPage,true);
+  window.scrollTo(0,y);
+ }
 }
 (async()=>{
  today=await fetchDay(LEO);
