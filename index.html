@@ -44,7 +44,6 @@ function parts(d){const p={};new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"
 function tzDate(off=0){const n=new Date(new Date().toLocaleString("en-US",{timeZone:TZ}));n.setDate(n.getDate()+off);return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
 function prevDay(date){const d=new Date(date+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)}
 const LEO=tzDate(0);
-// Wastani wa magoli kwa mechi kwa kila ligi
 const LEAGUES=[["eng.1","Premier League",2.9],["esp.1","La Liga",2.6],["ita.1","Serie A",2.6],["ger.1","Bundesliga",3.2],["fra.1","Ligue 1",2.7],["ned.1","Eredivisie",3.3],["por.1","Primeira Liga",2.6],["eng.2","Championship",2.5],["uefa.champions","Champions League",3.0],["uefa.europa","Europa League",2.8],["sco.1","Scottish Premiership",2.8],["tur.1","Super Lig",2.8],["usa.1","MLS",3.0],["bra.1","Brasileirao",2.4],["mex.1","Liga MX",2.7],["rsa.1","South Africa Premiership",2.2]];
 function scoreVal(s){return Number(s&&typeof s==="object"?s.value:s)||0}
 function didWin(pick,hs,as,home,away){
@@ -53,27 +52,32 @@ function didWin(pick,hs,as,home,away){
  if(pick==="1X")return hs>=as;
  if(pick==="2X")return as>=hs;
  if(pick==="Under 4.5 Goals")return hs+as<=4;
- if(pick===home+" Draw No Bet")return hs===as?null:hs>as;
- if(pick===away+" Draw No Bet")return hs===as?null:as>hs;
  if(pick===home+" Over 0.5 Goals")return hs>=1;
  if(pick===away+" Over 0.5 Goals")return as>=1;
- if(pick===home+" Under 2.5 Goals")return hs<=2;
- if(pick===away+" Under 2.5 Goals")return as<=2;
  if(pick===home+" +1.5 Asian Handicap")return hs+1.5>as;
  if(pick===away+" +1.5 Asian Handicap")return as+1.5>hs;
+ if(pick===home+" Draw No Bet")return hs===as?null:hs>as;
+ if(pick===away+" Draw No Bet")return hs===as?null:as>hs;
  return false}
 function recordOf(c){const r=(c.records||[])[0];return r?r.summary:""}
+function bookOdds(comp){
+ const o=(comp.odds||[])[0];if(!o)return null;
+ const ml=x=>{const v=x&&x.moneyLine;if(!v)return null;return v>0?1+v/100:1+100/Math.abs(v)};
+ const home=ml(o.homeTeamOdds),away=ml(o.awayTeamOdds),draw=ml(o.drawOdds);
+ if(!home||!away)return null;
+ return{home,away,draw:draw||3.2,total:o.overUnder||null,spread:o.spread||null};
+}
 async function fetchLeague(code,name,leagueGoals,date,ymd){
  try{
   const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+code+"/scoreboard?dates="+ymd);
   if(!r.ok)return[];
   const j=await r.json();
   return (j.events||[]).filter(e=>parts(new Date(e.date))===date).map(e=>{
-   const c=e.competitions[0].competitors,home=c.find(x=>x.homeAway==="home"),away=c.find(x=>x.homeAway==="away");
+   const comp=e.competitions[0],c=comp.competitors,home=c.find(x=>x.homeAway==="home"),away=c.find(x=>x.homeAway==="away");
    const st=e.status.type,fin=st.completed,hs=scoreVal(home.score),as=scoreVal(away.score);
    return{id:e.id,date,league:name,code,leagueGoals,home:home.team.displayName,away:away.team.displayName,
     homeId:home.team.id,awayId:away.team.id,homeLogo:home.team.logo||"",awayLogo:away.team.logo||"",
-    homeRecord:recordOf(home),awayRecord:recordOf(away),
+    homeRecord:recordOf(home),awayRecord:recordOf(away),book:bookOdds(comp),
     time:new Date(e.date).toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}),
     finished:fin,live:st.state==="in",minute:st.shortDetail||st.detail||"",
     hs,as,score:(fin||st.state==="in")?hs+"-"+as:""};
@@ -94,15 +98,15 @@ async function teamStats(code,teamId){
   const j=await r.json();
   const done=(j.events||[]).filter(e=>e.status&&e.status.type.completed&&parts(new Date(e.date))<LEO).slice(-5);
   if(done.length<3)return null;
-  let gf=0,ga=0,w=0,d=0,l=0,scored=0,teamUnder25=0,under45=0,over15=0,close=0;const form=[];
+  let gf=0,ga=0,w=0,d=0,l=0,scored=0,under45=0,over15=0,close=0;const form=[];
   done.forEach(e=>{
    const c=e.competitions[0].competitors,me=c.find(x=>String(x.team.id)===String(teamId)),opp=c.find(x=>String(x.team.id)!==String(teamId));
    const a=scoreVal(me.score),b=scoreVal(opp.score);
-   gf+=a;ga+=b;if(a>=1)scored++;if(a<=2)teamUnder25++;if(a+b<=4)under45++;if(a+b>=2)over15++;if(b-a<=1)close++;
+   gf+=a;ga+=b;if(a>=1)scored++;if(a+b<=4)under45++;if(a+b>=2)over15++;if(b-a<=1)close++;
    if(a>b){w++;form.push("W")}else if(a===b){d++;form.push("D")}else{l++;form.push("L")}
   });
   const n=done.length;
-  return{n,gf:gf/n,ga:ga/n,w,d,l,form:form.join(" "),scored:scored/n,teamUnder25:teamUnder25/n,
+  return{n,gf:gf/n,ga:ga/n,w,d,l,form:form.join(" "),scored:scored/n,
    under45:under45/n,over15:over15/n,close:close/n,unbeaten:(w+d)/n,draw:d/n,ppg:(w*3+d)/n};
  }catch(e){return null}
 }
@@ -111,7 +115,7 @@ function recordStats(rec){
  if(p.length<3||p.some(isNaN))return null;
  const w=p[0],l=p[1],d=p[2],n=w+d+l;if(!n)return null;
  return{n:5,gf:1.4,ga:1.2,w:Math.round(w/n*5),d:Math.round(d/n*5),l:Math.round(l/n*5),
-  form:"Rekodi "+rec,scored:0.8,teamUnder25:0.85,under45:0.9,over15:0.8,close:0.85,
+  form:"Rekodi "+rec,scored:0.8,under45:0.9,over15:0.8,close:0.85,
   unbeaten:(w+d)/n,draw:d/n,ppg:(w*3+d)/n};
 }
 async function analyze(m){
@@ -119,49 +123,48 @@ async function analyze(m){
  if(!h)h=recordStats(m.homeRecord);
  if(!a)a=recordStats(m.awayRecord);
  if(!h||!a)return null;
- // Deep analysis: magoli ya timu + tabia ya ligi
- const teamGoals=(h.gf+h.ga+a.gf+a.ga)/2;
- const avgGoals=teamGoals*0.7+m.leagueGoals*0.3;
+ let avgGoals=((h.gf+h.ga+a.gf+a.ga)/2)*0.7+m.leagueGoals*0.3;
+ if(m.book&&m.book.total)avgGoals=avgGoals*0.5+m.book.total*0.5;
  const leagueNote=m.league+" ina wastani wa magoli "+m.leagueGoals.toFixed(1)+" kwa mechi";
- // Market zote zinapimwa, rahisi zina adhabu ili moja isijaze mechi zote
- const options=[
-  {pick:"Over 1.5 Goals",type:"Over 1.5",score:(h.over15+a.over15)/2*55+Math.min(avgGoals,3.4)*11-12,
-   reason:"Mechi za mwisho za timu zote mbili zimekuwa na magoli, wastani unaotarajiwa ni "+avgGoals.toFixed(1)+". "+leagueNote},
-  {pick:"1/2 (Home or Away)",type:"1/2",score:(1-(h.draw+a.draw)/2)*70+Math.abs(h.w-a.w)*4,
-   reason:"Timu hizi hazitoi sare mara nyingi kwenye mechi zao za mwisho"},
-  {pick:"1X",type:"1X",score:h.unbeaten*50+(1-a.unbeaten)*32+(h.w-a.w)*3,
-   reason:m.home+" haijapoteza mechi "+(h.w+h.d)+" kati ya "+h.n+" za mwisho, form "+h.form},
-  {pick:"2X",type:"2X",score:a.unbeaten*50+(1-h.unbeaten)*32+(a.w-h.w)*3,
-   reason:m.away+" haijapoteza mechi "+(a.w+a.d)+" kati ya "+a.n+" za mwisho, form "+a.form},
-  {pick:"Under 4.5 Goals",type:"Under 4.5",score:(h.under45+a.under45)/2*55+Math.max(0,(3.4-avgGoals))*10-14,
-   reason:"Wastani wa magoli unaotarajiwa ni "+avgGoals.toFixed(1)+" kwa mechi. "+leagueNote},
-  {pick:m.home+" Draw No Bet",type:"Draw No Bet",score:h.w/h.n*48+(1-a.w/a.n)*34+(h.gf-a.gf)*5,
-   reason:m.home+" imeshinda mechi "+h.w+" kati ya "+h.n+" za mwisho, sare inarudisha dau"},
-  {pick:m.away+" Draw No Bet",type:"Draw No Bet",score:a.w/a.n*48+(1-h.w/h.n)*34+(a.gf-h.gf)*5,
-   reason:m.away+" imeshinda mechi "+a.w+" kati ya "+a.n+" za mwisho, sare inarudisha dau"},
-  {pick:m.home+" Over 0.5 Goals",type:"Team Over 0.5",score:h.scored*58+a.ga*14+(m.leagueGoals-2.7)*4-7,
-   reason:m.home+" imefunga kwenye mechi "+Math.round(h.scored*h.n)+" kati ya "+h.n+" za mwisho"},
-  {pick:m.away+" Over 0.5 Goals",type:"Team Over 0.5",score:a.scored*58+h.ga*14+(m.leagueGoals-2.7)*4-7,
-   reason:m.away+" imefunga kwenye mechi "+Math.round(a.scored*a.n)+" kati ya "+a.n+" za mwisho"},
-  {pick:m.home+" Under 2.5 Goals",type:"Team Under 2.5",score:h.teamUnder25*55+(2.2-h.gf)*8-8,
-   reason:m.home+" imefunga chini ya magoli 3 kwenye mechi "+Math.round(h.teamUnder25*h.n)+" kati ya "+h.n+" za mwisho"},
-  {pick:m.away+" Under 2.5 Goals",type:"Team Under 2.5",score:a.teamUnder25*55+(2.2-a.gf)*8-8,
-   reason:m.away+" imefunga chini ya magoli 3 kwenye mechi "+Math.round(a.teamUnder25*a.n)+" kati ya "+a.n+" za mwisho"},
-  {pick:m.home+" +1.5 Asian Handicap",type:"Asian Handicap",score:h.close*58+(a.gf<2?14:0)-9,
-   reason:m.home+" haipotezi kwa tofauti kubwa, mechi zake nyingi ni za karibu"},
-  {pick:m.away+" +1.5 Asian Handicap",type:"Asian Handicap",score:a.close*58+(h.gf<2?14:0)-9,
-   reason:m.away+" haipotezi kwa tofauti kubwa, mechi zake nyingi ni za karibu"}
- ].sort((x,y)=>y.score-x.score);
- const best=options[0],conf=Math.max(65,Math.min(92,Math.round(best.score)));
- // Odds halisi za bookie kwa kila market
- const baseOdds={"Over 1.5":1.28,"Under 4.5":1.20,"1X":1.48,"2X":1.48,"Asian Handicap":1.32,"Team Over 0.5":1.30,"Team Under 2.5":1.30,"Draw No Bet":1.68,"1/2":1.48};
- const odds=Math.max(1.05,(baseOdds[best.type]||1.35)-(conf-65)*0.006).toFixed(2);
  let hw=38+(h.ppg-a.ppg)*10+(h.gf-h.ga-a.gf+a.ga)*4;
  let aw=32+(a.ppg-h.ppg)*10+(a.gf-a.ga-h.gf+h.ga)*4;
  hw=Math.max(10,Math.min(75,hw));aw=Math.max(8,Math.min(70,aw));
  let dr=Math.max(10,100-hw-aw);const tot=hw+dr+aw;
- const prob={home:Math.round(hw/tot*100),draw:Math.round(dr/tot*100)};
+ let prob={home:hw/tot*100,draw:dr/tot*100,away:aw/tot*100};
+ if(m.book){
+  const bh=1/m.book.home,bd=1/m.book.draw,ba=1/m.book.away,bt=bh+bd+ba;
+  prob={home:prob.home*0.4+bh/bt*100*0.6,draw:prob.draw*0.4+bd/bt*100*0.6,away:prob.away*0.4+ba/bt*100*0.6};
+ }
+ prob={home:Math.round(prob.home),draw:Math.round(prob.draw)};
  prob.away=100-prob.home-prob.draw;
+ const pois=(lam,k)=>{let s=0,f=1;for(let i=0;i<=k;i++){if(i)f*=i;s+=Math.pow(lam,i)/f}return Math.exp(-lam)*s};
+ const homeGoals=Math.max(0.3,(h.gf+a.ga)/2),awayGoals=Math.max(0.3,(a.gf+h.ga)/2);
+ const options=[
+  {pick:"Over 1.5 Goals",type:"Over 1.5",p:1-pois(avgGoals,1),score:(h.over15+a.over15)/2*55+Math.min(avgGoals,3.4)*11-12,
+   reason:"Mechi za mwisho za timu zote mbili zimekuwa na magoli, wastani unaotarajiwa ni "+avgGoals.toFixed(1)+". "+leagueNote},
+  {pick:"1/2 (Home or Away)",type:"1/2",p:1-prob.draw/100,score:(1-(h.draw+a.draw)/2)*70+Math.abs(h.w-a.w)*4,
+   reason:"Timu hizi hazitoi sare mara nyingi kwenye mechi zao za mwisho"},
+  {pick:"1X",type:"1X",p:(prob.home+prob.draw)/100,score:h.unbeaten*50+(1-a.unbeaten)*32+(h.w-a.w)*3,
+   reason:m.home+" haijapoteza mechi "+(h.w+h.d)+" kati ya "+h.n+" za mwisho, form "+h.form},
+  {pick:"2X",type:"2X",p:(prob.away+prob.draw)/100,score:a.unbeaten*50+(1-h.unbeaten)*32+(a.w-h.w)*3,
+   reason:m.away+" haijapoteza mechi "+(a.w+a.d)+" kati ya "+a.n+" za mwisho, form "+a.form},
+  {pick:"Under 4.5 Goals",type:"Under 4.5",p:pois(avgGoals,4),score:(h.under45+a.under45)/2*55+Math.max(0,(3.4-avgGoals))*10-14,
+   reason:"Wastani wa magoli unaotarajiwa ni "+avgGoals.toFixed(1)+" kwa mechi. "+leagueNote},
+  {pick:m.home+" Over 0.5 Goals",type:"Team Over 0.5",p:1-Math.exp(-homeGoals),score:h.scored*58+a.ga*14+(m.leagueGoals-2.7)*4-7,
+   reason:m.home+" imefunga kwenye mechi "+Math.round(h.scored*h.n)+" kati ya "+h.n+" za mwisho"},
+  {pick:m.away+" Over 0.5 Goals",type:"Team Over 0.5",p:1-Math.exp(-awayGoals),score:a.scored*58+h.ga*14+(m.leagueGoals-2.7)*4-7,
+   reason:m.away+" imefunga kwenye mechi "+Math.round(a.scored*a.n)+" kati ya "+a.n+" za mwisho"},
+  {pick:m.home+" +1.5 Asian Handicap",type:"Asian Handicap",p:Math.min(0.95,h.close*0.6+(1-prob.away/100)*0.4),score:h.close*58+(a.gf<2?14:0)-9,
+   reason:m.home+" haipotezi kwa tofauti kubwa, mechi zake nyingi ni za karibu"},
+  {pick:m.away+" +1.5 Asian Handicap",type:"Asian Handicap",p:Math.min(0.95,a.close*0.6+(1-prob.home/100)*0.4),score:a.close*58+(h.gf<2?14:0)-9,
+   reason:m.away+" haipotezi kwa tofauti kubwa, mechi zake nyingi ni za karibu"},
+  {pick:m.home+" Draw No Bet",type:"Draw No Bet",p:prob.home/(prob.home+prob.away),score:h.w/h.n*48+(1-a.w/a.n)*34+(h.gf-a.gf)*5,
+   reason:m.home+" imeshinda mechi "+h.w+" kati ya "+h.n+" za mwisho, sare inarudisha dau"},
+  {pick:m.away+" Draw No Bet",type:"Draw No Bet",p:prob.away/(prob.home+prob.away),score:a.w/a.n*48+(1-h.w/h.n)*34+(a.gf-h.gf)*5,
+   reason:m.away+" imeshinda mechi "+a.w+" kati ya "+a.n+" za mwisho, sare inarudisha dau"}
+ ].sort((x,y)=>y.score-x.score);
+ const best=options[0],conf=Math.max(65,Math.min(92,Math.round(best.score)));
+ const odds=Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,best.p)))).toFixed(2);
  return{...m,pick:best.pick,type:best.type,reason:best.reason,h,a,conf,prob,odds};
 }
 function loadJSON(key,fallback){try{return JSON.parse(localStorage.getItem(key)||"null")||fallback}catch(e){return fallback}}
@@ -211,7 +214,7 @@ const pages={
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi zenye confidence kubwa zaidi na market salama tu, odds halisi.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi zenye confidence ya kutosha kwa 2+ Odds leo.</div>'),
+ "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi zenye confidence kubwa zaidi baada ya deep analysis.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi zenye confidence ya kutosha kwa 2+ Odds leo.</div>'),
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
 };
@@ -249,7 +252,7 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v9-"+LEO,null);
+ const frozen=loadJSON("huncho-safest-v12-"+LEO,null);
  if(frozen&&frozen.length){
   safest=frozen.map(f=>{const t=today.find(x=>x.id===f.id);
    return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f});
@@ -268,17 +271,16 @@ async function refreshLive(){
    safest.push(m);
    if(safest.length>=12)break;
   }
-  if(safest.length)saveJSON("huncho-safest-v9-"+LEO,safest);
+  if(safest.length)saveJSON("huncho-safest-v12-"+LEO,safest);
  }
- // 2+ Odds: proper picking, confidence kubwa, market salama, hakuna South Africa
- const safeTypes=["1X","2X","Under 4.5","Asian Handicap","Team Over 0.5","Team Under 2.5","Over 1.5"];
- const pool=safest.filter(m=>m.league!=="South Africa Premiership"&&safeTypes.includes(m.type))
+ // 2+ Odds: confidence kubwa kwanza, market inaweza kujirudia, hakuna South Africa
+ const pool=safest.filter(m=>m.league!=="South Africa Premiership")
                   .sort((a,b)=>b.conf-a.conf);
  let sel=[],total=1;
  for(const m of pool){
   sel.push(m);total*=m.odds;
-  if(total>=2)break;
-  if(sel.length>=6)break;
+  if(total>=2.15)break;
+  if(sel.length>=7)break;
  }
  twoPlus=(sel.length>=2&&total>=2)?sel:[];
  recordPicks(safest);
