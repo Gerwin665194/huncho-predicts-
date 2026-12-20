@@ -150,13 +150,13 @@ async function analyze(m){
    reason:m.away+" haijapoteza mechi "+(a.w+a.d)+" kati ya "+a.n+" za mwisho, form "+a.form},
   {pick:"Under 4.5 Goals",type:"Under 4.5",p:pois(avgGoals,4),score:(h.under45+a.under45)/2*55+Math.max(0,(3.4-avgGoals))*10-14,
    reason:"Wastani wa magoli unaotarajiwa ni "+avgGoals.toFixed(1)+" kwa mechi. "+leagueNote},
-  {pick:m.home+" Over 0.5 Goals",type:"Team Over 0.5",p:1-Math.exp(-homeGoals),score:h.scored*58+a.ga*14+(m.leagueGoals-2.7)*4-7,
+  {pick:m.home+" Over 0.5 Goals",type:"Team Over 0.5",side:"home",p:1-Math.exp(-homeGoals),score:h.scored*58+a.ga*14+(m.leagueGoals-2.7)*4-7,
    reason:m.home+" imefunga kwenye mechi "+Math.round(h.scored*h.n)+" kati ya "+h.n+" za mwisho"},
-  {pick:m.away+" Over 0.5 Goals",type:"Team Over 0.5",p:1-Math.exp(-awayGoals),score:a.scored*58+h.ga*14+(m.leagueGoals-2.7)*4-7,
+  {pick:m.away+" Over 0.5 Goals",type:"Team Over 0.5",side:"away",p:1-Math.exp(-awayGoals),score:a.scored*58+h.ga*14+(m.leagueGoals-2.7)*4-7,
    reason:m.away+" imefunga kwenye mechi "+Math.round(a.scored*a.n)+" kati ya "+a.n+" za mwisho"},
-  {pick:m.home+" +1.5 Asian Handicap",type:"Asian Handicap",p:Math.min(0.95,h.close*0.6+(1-prob.away/100)*0.4),score:h.close*58+(a.gf<2?14:0)-9,
+  {pick:m.home+" +1.5 Asian Handicap",type:"Asian Handicap",side:"home",p:Math.min(0.95,h.close*0.6+(1-prob.away/100)*0.4),score:h.close*58+(a.gf<2?14:0)-9,
    reason:m.home+" haipotezi kwa tofauti kubwa, mechi zake nyingi ni za karibu"},
-  {pick:m.away+" +1.5 Asian Handicap",type:"Asian Handicap",p:Math.min(0.95,a.close*0.6+(1-prob.home/100)*0.4),score:a.close*58+(h.gf<2?14:0)-9,
+  {pick:m.away+" +1.5 Asian Handicap",type:"Asian Handicap",side:"away",p:Math.min(0.95,a.close*0.6+(1-prob.home/100)*0.4),score:a.close*58+(h.gf<2?14:0)-9,
    reason:m.away+" haipotezi kwa tofauti kubwa, mechi zake nyingi ni za karibu"},
   {pick:m.home+" Draw No Bet",type:"Draw No Bet",p:prob.home/(prob.home+prob.away),score:h.w/h.n*48+(1-a.w/a.n)*34+(h.gf-a.gf)*5,
    reason:m.home+" imeshinda mechi "+h.w+" kati ya "+h.n+" za mwisho, sare inarudisha dau"},
@@ -165,9 +165,14 @@ async function analyze(m){
  ].sort((x,y)=>y.score-x.score);
  const best=options[0],conf=Math.max(65,Math.min(92,Math.round(best.score)));
  const odds=Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,best.p)))).toFixed(2);
- // Bonus: options zote 3 zinahifadhiwa, confidence kutoka probability halisi
+ // Bonus: timu kubwa (favorite) inapewa Team Over 0.5, Asian Handicap ni ya timu ndogo tu
  const bonusOptions=options
   .filter(o=>["Asian Handicap","Team Over 0.5","Under 4.5"].includes(o.type))
+  .filter(o=>{
+   if(o.type!=="Asian Handicap")return true;
+   const winProb=o.side==="home"?prob.home:prob.away;
+   return winProb<55;
+  })
   .map(o=>({pick:o.pick,type:o.type,reason:o.reason,
    conf:Math.round(Math.max(0.5,Math.min(0.95,o.p))*100),
    odds:Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,o.p)))).toFixed(2)}));
@@ -262,8 +267,8 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v15-"+LEO,null);
- const frozenBonus=loadJSON("huncho-bonus-v15-"+LEO,null);
+ const frozen=loadJSON("huncho-safest-v16-"+LEO,null);
+ const frozenBonus=loadJSON("huncho-bonus-v16-"+LEO,null);
  if(frozen&&frozen.length){
   const upd=f=>{const t=today.find(x=>x.id===f.id);
    return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
@@ -284,7 +289,6 @@ async function refreshLive(){
    safest.push(m);
    if(safest.length>=12)break;
   }
-  // Bonus: changanya options 3 kwa zamu, confidence zaidi ya 75% tu
   const types=["Asian Handicap","Team Over 0.5","Under 4.5"];
   const queues=types.map(t=>analyzed
    .map(m=>{const o=m.bonusOptions.filter(x=>x.type===t).sort((x,y)=>y.conf-x.conf)[0];
@@ -299,8 +303,8 @@ async function refreshLive(){
     if(next){used.add(next.id);bonus.push(next);added=true;if(bonus.length>=12)break}
    }
   }
-  if(safest.length)saveJSON("huncho-safest-v15-"+LEO,safest);
-  if(bonus.length)saveJSON("huncho-bonus-v15-"+LEO,bonus);
+  if(safest.length)saveJSON("huncho-safest-v16-"+LEO,safest);
+  if(bonus.length)saveJSON("huncho-bonus-v16-"+LEO,bonus);
  }
  const pool=[...safest].sort((a,b)=>b.conf-a.conf);
  twoPlus=pool.slice(0,5);
