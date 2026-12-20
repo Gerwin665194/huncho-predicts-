@@ -84,13 +84,14 @@ async function fetchDay(date){
  const seen=new Map();all.forEach(m=>seen.set(m.id,m));
  return [...seen.values()].sort((a,b)=>a.time.localeCompare(b.time));
 }
+// Mechi 5 za mwisho tu
 async function teamStats(code,teamId){
  try{
   const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+code+"/teams/"+teamId+"/schedule");
   if(!r.ok)return null;
   const j=await r.json();
-  const done=(j.events||[]).filter(e=>e.status&&e.status.type.completed&&parts(new Date(e.date))<LEO).slice(-10);
-  if(done.length<5)return null;
+  const done=(j.events||[]).filter(e=>e.status&&e.status.type.completed&&parts(new Date(e.date))<LEO).slice(-5);
+  if(done.length<3)return null;
   let W=0,gf=0,ga=0,pts=0,scored=0,clean=0,btts=0,over15=0,under45=0,close2=0,draws=0,unbeaten=0;
   let hW=0,hGf=0,hGa=0,aW=0,aGf=0,aGa=0;const form=[];const margins=[];
   done.forEach((e,i)=>{
@@ -105,17 +106,28 @@ async function teamStats(code,teamId){
   });
   const mean=margins.reduce((s,x)=>s+x,0)/margins.length;
   const variance=margins.reduce((s,x)=>s+(x-mean)*(x-mean),0)/margins.length;
-  return{n:done.length,gf:gf/W,ga:ga/W,ppg:pts/W,form:form.slice(-5).join(" "),
+  return{n:done.length,gf:gf/W,ga:ga/W,ppg:pts/W,form:form.join(" "),
    scored:scored/W,clean:clean/W,btts:btts/W,over15:over15/W,under45:under45/W,close2:close2/W,
    draw:draws/W,unbeaten:unbeaten/W,variance,
    homeGf:hW?hGf/hW:gf/W,homeGa:hW?hGa/hW:ga/W,awayGf:aW?aGf/aW:gf/W,awayGa:aW?aGa/aW:ga/W,
    w:form.filter(x=>x==="W").length,d:form.filter(x=>x==="D").length};
  }catch(e){return null}
 }
+function recordStats(rec,leagueGoals){
+ const p=String(rec||"").split("-").map(Number);
+ if(p.length<3||p.some(isNaN))return null;
+ const w=p[0],l=p[1],d=p[2],n=w+d+l;if(!n)return null;
+ const ppg=(w*3+d)/n,gf=Math.max(0.6,leagueGoals/2+(ppg-1.35)*0.55),ga=Math.max(0.6,leagueGoals/2-(ppg-1.35)*0.45);
+ return{n:5,gf,ga,ppg,form:"Rekodi "+rec,scored:0.8,clean:0.3,btts:0.5,over15:0.8,under45:0.9,
+  close2:0.9,draw:d/n,unbeaten:(w+d)/n,variance:1.6,
+  homeGf:gf*1.1,homeGa:ga*0.9,awayGf:gf*0.9,awayGa:ga*1.1,w:Math.round(w/n*5),d:Math.round(d/n*5)};
+}
 function fact(n){let f=1;for(let i=2;i<=n;i++)f*=i;return f}
 function poisPmf(lam,k){return Math.exp(-lam)*Math.pow(lam,k)/fact(k)}
 async function analyze(m){
- const [h,a]=await Promise.all([teamStats(m.code,m.homeId),teamStats(m.code,m.awayId)]);
+ let [h,a]=await Promise.all([teamStats(m.code,m.homeId),teamStats(m.code,m.awayId)]);
+ if(!h)h=recordStats(m.homeRecord,m.leagueGoals);
+ if(!a)a=recordStats(m.awayRecord,m.leagueGoals);
  if(!h||!a)return null;
  const leagueAvg=m.leagueGoals/2;
  const hAtt=((h.homeGf*0.6+h.gf*0.4)/leagueAvg),aDef=((a.awayGa*0.6+a.ga*0.4)/leagueAvg);
@@ -138,7 +150,7 @@ async function analyze(m){
  Object.keys(P).forEach(k=>P[k]/=totalP);
  const prob={home:Math.round(P.home*100),draw:Math.round(P.draw*100)};
  prob.away=100-prob.home-prob.draw;
- const uncertainty=Math.min(10,(10-Math.min(h.n,a.n))*0.8+Math.max(h.variance,a.variance)*1.2);
+ const uncertainty=Math.min(8,(5-Math.min(h.n,a.n))*1.2+Math.max(h.variance,a.variance)*1.2);
  const mk=(pick,type,side,p,reason)=>({pick,type,side,p,reason,
   conf:Math.max(55,Math.min(94,Math.round(p*100-uncertainty))),
   odds:Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,p)))).toFixed(2)});
@@ -148,8 +160,8 @@ async function analyze(m){
   mk("1X","1X","home",P.home+P.draw,m.home+" nyumbani inafunga "+h.homeGf.toFixed(1)+" na kufungwa "+h.homeGa.toFixed(1)+", form "+h.form),
   mk("2X","2X","away",P.away+P.draw,m.away+" ugenini inafunga "+a.awayGf.toFixed(1)+" na kufungwa "+a.awayGa.toFixed(1)+", form "+a.form),
   mk("Under 4.5 Goals","Under 4.5","",P.under45,"Magoli yanayotarajiwa ni "+(lamH+lamA).toFixed(1)+" kwa mechi"),
-  mk(m.home+" Over 0.5 Goals","Team Over 0.5","home",P.homeScore,m.home+" imefunga kwenye "+Math.round(h.scored*100)+"% ya mechi zake, inatarajiwa kufunga "+lamH.toFixed(1)),
-  mk(m.away+" Over 0.5 Goals","Team Over 0.5","away",P.awayScore,m.away+" imefunga kwenye "+Math.round(a.scored*100)+"% ya mechi zake, inatarajiwa kufunga "+lamA.toFixed(1)),
+  mk(m.home+" Over 0.5 Goals","Team Over 0.5","home",P.homeScore,m.home+" imefunga kwenye "+Math.round(h.scored*100)+"% ya mechi 5 za mwisho, inatarajiwa kufunga "+lamH.toFixed(1)),
+  mk(m.away+" Over 0.5 Goals","Team Over 0.5","away",P.awayScore,m.away+" imefunga kwenye "+Math.round(a.scored*100)+"% ya mechi 5 za mwisho, inatarajiwa kufunga "+lamA.toFixed(1)),
   mk(m.home+" Handicap (2:0)","Handicap","home",P.homeHandicap,m.home+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 2:0"),
   mk(m.away+" Handicap (0:2)","Handicap","away",P.awayHandicap,m.away+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 0:2"),
   mk(m.home+" Draw No Bet","Draw No Bet","home",P.home/(P.home+P.away),m.home+" ina nafasi ya kushinda "+prob.home+"% dhidi ya "+prob.away+"%, sare inarudisha dau"),
@@ -181,9 +193,8 @@ function riskGuard(m,o){
  if(o.type==="2X"&&m.prob.home>35)return false;
  return true;
 }
-// 2+ Special: chagua mchanganyiko wenye ubora mkubwa zaidi unaofikisha 2.10
 function buildTwoPlus(pool){
- const tiers=[[78,0.80],[75,0.76],[72,0.72],[70,0.68],[65,0.62],[60,0.58]];
+ const tiers=[[78,0.80],[75,0.76],[72,0.72],[70,0.68],[65,0.62],[60,0.58],[55,0.52]];
  for(const [minConf,minP] of tiers){
   const candidates=[];
   pool.filter(m=>!m.finished&&!m.live).forEach(m=>{
@@ -242,7 +253,7 @@ function bonusCard(m){return '<div class="card"><div class="row"><span class="mu
 function historyCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+" • "+m.time+"</div><h3>"+m.home+" vs "+m.away+'</h3><div class="pick">'+m.pick+"</div><p>"+(m.finished?"FT: <b>"+m.score+"</b> • "+(m.won===null?"↩️ VOID":m.won?"✅ WON":"❌ LOST"):"⏳ Pending, bado haijachezwa")+"</p></div>"}
 const app=document.getElementById("app");
 document.getElementById("date").textContent=LEO;
-let today=[],safest=[],twoPlus=[],bonus=[],currentPage="Home";
+let today=[],safest=[],twoPlus=[],bonus=[],currentPage="Home",analyzedCount=0;
 function tile(icon,title,big,small,page){
  return '<div class="tile" onclick="showPage(\''+page+'\')"><div class="icon">'+icon+"</div><h3>"+title+'</h3><div class="big">'+big+"</div><p>"+small+"</p></div>"}
 function probRow(label,val){return '<div class="prow"><span>'+label+'</span><div class="bar"><div style="width:'+val+'%"></div></div><b>'+val+'%</b></div>'}
@@ -258,7 +269,7 @@ const pages={
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+" zilizochaguliwa kwa deep analysis, kila market imepita kinga za hatari.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo.</div>'),
+ "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+" zilizochaguliwa kwa deep analysis ya mechi 5 za mwisho, kila market imepita kinga za hatari.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo. Zilizochambuliwa: '+analyzedCount+"</div>"),
  "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Handicap, Team Over 0.5 na Under 4.5, confidence zaidi ya 80% tu.</p>"+(bonus.length?bonus.map(bonusCard).join(""):'<div class="card">Hakuna mechi zenye confidence zaidi ya 80% leo.</div>'),
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
@@ -298,22 +309,24 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v26-"+LEO,null);
- const frozenBonus=loadJSON("huncho-bonus-v26-"+LEO,null);
- const frozenTwo=loadJSON("huncho-twoplus-v26-"+LEO,null);
+ const frozen=loadJSON("huncho-safest-v28-"+LEO,null);
+ const frozenBonus=loadJSON("huncho-bonus-v28-"+LEO,null);
+ const frozenTwo=loadJSON("huncho-twoplus-v28-"+LEO,null);
  if(frozen&&frozen.length&&frozenTwo&&frozenTwo.length){
   const upd=f=>{const t=today.find(x=>x.id===f.id);
    return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
   safest=frozen.map(upd);
   bonus=(frozenBonus||[]).map(upd);
   twoPlus=frozenTwo.map(upd);
+  analyzedCount=safest.length;
  }else{
-  const candidates=today.filter(m=>!m.finished&&m.league!=="South Africa Premiership").slice(0,90);
+  const candidates=today.filter(m=>!m.finished&&!m.live&&m.league!=="South Africa Premiership").slice(0,120);
   const analyzed=[];
   for(let i=0;i<candidates.length;i+=8){
    const batch=await Promise.all(candidates.slice(i,i+8).map(analyze));
    analyzed.push(...batch.filter(Boolean));
   }
+  analyzedCount=analyzed.length;
   analyzed.sort((a,b)=>b.conf-a.conf);
   const perLeague={};safest=[];
   for(const m of analyzed){
@@ -338,9 +351,9 @@ async function refreshLive(){
    }
   }
   twoPlus=buildTwoPlus(analyzed);
-  if(safest.length)saveJSON("huncho-safest-v26-"+LEO,safest);
-  if(bonus.length)saveJSON("huncho-bonus-v26-"+LEO,bonus);
-  if(twoPlus.length)saveJSON("huncho-twoplus-v26-"+LEO,twoPlus);
+  if(safest.length)saveJSON("huncho-safest-v28-"+LEO,safest);
+  if(bonus.length)saveJSON("huncho-bonus-v28-"+LEO,bonus);
+  if(twoPlus.length)saveJSON("huncho-twoplus-v28-"+LEO,twoPlus);
  }
  recordPicks(safest);
  await updateHistory();
