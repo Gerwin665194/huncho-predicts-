@@ -139,6 +139,7 @@ async function analyze(m){
  prob.away=100-prob.home-prob.draw;
  const pois=(lam,k)=>{let s=0,f=1;for(let i=0;i<=k;i++){if(i)f*=i;s+=Math.pow(lam,i)/f}return Math.exp(-lam)*s};
  const homeGoals=Math.max(0.3,(h.gf+a.ga)/2),awayGoals=Math.max(0.3,(a.gf+h.ga)/2);
+ // AI ina uhuru wa kuchagua kati ya options hizi, hata kama bookmaker hana odds yake
  const options=[
   {pick:"Over 1.5 Goals",type:"Over 1.5",p:1-pois(avgGoals,1),score:(h.over15+a.over15)/2*55+Math.min(avgGoals,3.4)*11-12,
    reason:"Mechi za mwisho za timu zote mbili zimekuwa na magoli, wastani unaotarajiwa ni "+avgGoals.toFixed(1)+". "+leagueNote},
@@ -209,12 +210,12 @@ const pages={
   +tile("🛡️","Safest Picks","Auto","Filtered picks ("+safest.length+")","Safest")
   +tile("🧠","AI Analysis","Auto","Match analysis","Analysis")
   +tile("🕘","Prediction History","Track","Past results","History")
-  +tile("🎯","2+ Odds Special",twoPlus.length?twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2):"Auto","Daily special","TwoPlus")
+  +tile("🎯","2+ Odds Special",twoPlus.length?twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2):"Auto","Mechi 5 za siku","TwoPlus")
   +'</div><div class="wide"><h3>Risk Control</h3><p>Kuzuia kuonyesha predictions zenye ushahidi mdogo na kufuatilia makosa ya mfumo.</p></div>',
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi zenye confidence kubwa zaidi baada ya deep analysis.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi zenye confidence ya kutosha kwa 2+ Odds leo.</div>'),
+ "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi 5 zenye confidence kubwa zaidi baada ya deep analysis.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo.</div>'),
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
 };
@@ -252,12 +253,13 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v12-"+LEO,null);
+ const frozen=loadJSON("huncho-safest-v13-"+LEO,null);
  if(frozen&&frozen.length){
   safest=frozen.map(f=>{const t=today.find(x=>x.id===f.id);
    return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f});
  }else{
-  const candidates=today.filter(m=>!m.finished).slice(0,48);
+  // South Africa haichambuliwi, inabaki Today's Matches tu
+  const candidates=today.filter(m=>!m.finished&&m.league!=="South Africa Premiership").slice(0,48);
   const analyzed=[];
   for(let i=0;i<candidates.length;i+=6){
    const batch=await Promise.all(candidates.slice(i,i+6).map(analyze));
@@ -271,18 +273,11 @@ async function refreshLive(){
    safest.push(m);
    if(safest.length>=12)break;
   }
-  if(safest.length)saveJSON("huncho-safest-v12-"+LEO,safest);
+  if(safest.length)saveJSON("huncho-safest-v13-"+LEO,safest);
  }
- // 2+ Odds: confidence kubwa kwanza, market inaweza kujirudia, hakuna South Africa
- const pool=safest.filter(m=>m.league!=="South Africa Premiership")
-                  .sort((a,b)=>b.conf-a.conf);
- let sel=[],total=1;
- for(const m of pool){
-  sel.push(m);total*=m.odds;
-  if(total>=2.15)break;
-  if(sel.length>=7)break;
- }
- twoPlus=(sel.length>=2&&total>=2)?sel:[];
+ // 2+ Odds: mechi 5 kila siku, confidence kubwa kwanza
+ const pool=[...safest].sort((a,b)=>b.conf-a.conf);
+ twoPlus=pool.slice(0,5);
  recordPicks(safest);
  await updateHistory();
  showPage("Home");
