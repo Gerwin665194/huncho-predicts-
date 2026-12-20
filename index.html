@@ -92,7 +92,7 @@ h2{margin:14px 0 6px}
 .source{background:rgba(0,180,255,.18);color:#38bdf8;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:bold}
 .livelist{background:rgba(255,255,255,.06);border:1px solid rgba(255,92,92,.25);
  border-radius:20px;padding:6px 14px;margin:12px 0}
-.liverow{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.liverow{padding:14px 0;border-top:1px solid rgba(255,255,255,.08)}
 .liverow:first-child{border-top:0}
 .livetop{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:8px}
 .livemain{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;gap:8px}
@@ -102,7 +102,21 @@ h2{margin:14px 0 6px}
 .liveteam img{width:26px;height:26px;object-fit:contain;flex:none}
 .livescore{font-size:22px;font-weight:800;text-align:center;background:rgba(255,92,92,.15);
  border-radius:12px;padding:6px 0}
-.livepick{margin-top:8px;font-size:13px}
+.livepick{margin-top:10px;font-size:13px}
+.livestats{margin-top:12px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);
+ border-radius:14px;padding:12px 14px}
+.possrow{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;margin-bottom:10px}
+.possrow b{font-size:15px}
+.possrow b:last-child{text-align:right;color:#38bdf8}
+.possrow b:first-child{color:#00e5a0}
+.posslabel{text-align:center;color:#9aa7c7;font-size:12px;margin-bottom:6px}
+.possbar{display:flex;height:8px;border-radius:9px;overflow:hidden;background:rgba(56,189,248,.35)}
+.possbar div{background:linear-gradient(90deg,#00e5a0,#00c853);height:8px;border-radius:9px 0 0 9px}
+.statline{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;
+ padding:7px 0;border-top:1px solid rgba(255,255,255,.06);font-size:14px}
+.statline span{text-align:center;color:#9aa7c7;font-size:13px}
+.statline b:last-child{text-align:right}
+.statline .win{color:#00e5a0}
 .dayhead{display:flex;justify-content:space-between;align-items:center;gap:10px;
  background:rgba(0,180,255,.12);border:1px solid rgba(0,180,255,.25);
  border-radius:16px;padding:12px 14px;margin:18px 0 4px}
@@ -137,6 +151,22 @@ const TOP5=[["eng.1","Premier League"],["esp.1","La Liga"],["ita.1","Serie A"],[
 let standingsCode="eng.1",standingsCache={};
 let teamStatTab="gf";
 function scoreVal(s){return Number(s&&typeof s==="object"?s.value:s)||0}
+function statVal(competitor,names){
+ const stats=competitor.statistics||[];
+ const s=stats.find(x=>names.includes(x.name));
+ if(!s)return null;
+ const v=Number(s.displayValue!==undefined?s.displayValue:s.value);
+ return isNaN(v)?null:v;
+}
+function liveStatsOf(c){
+ return{
+  possession:statVal(c,["possessionPct","possession"]),
+  shots:statVal(c,["totalShots","shots"]),
+  onTarget:statVal(c,["shotsOnTarget"]),
+  corners:statVal(c,["wonCorners","corners","cornerKicks"]),
+  fouls:statVal(c,["foulsCommitted","fouls"])
+ };
+}
 function didWin(pick,hs,as,home,away){
  if(pick==="Over 1.5 Goals")return hs+as>=2;
  if(pick==="1/2 (Home or Away)")return hs!==as;
@@ -167,6 +197,7 @@ async function fetchLeague(code,name,leagueGoals,date,ymd){
    return{id:e.id,date,league:name,code,leagueGoals,home:home.team.displayName,away:away.team.displayName,
     homeId:home.team.id,awayId:away.team.id,homeLogo:home.team.logo||"",awayLogo:away.team.logo||"",
     homeRecord:recordOf(home),awayRecord:recordOf(away),
+    homeStats:liveStatsOf(home),awayStats:liveStatsOf(away),
     time:new Date(e.date).toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}),
     finished:fin,live:st.state==="in",minute:st.shortDetail||st.detail||"",
     hs,as,score:(fin||st.state==="in")?hs+"-"+as:""};
@@ -493,6 +524,24 @@ function statusLine(m){
  return "";
 }
 function fixtureCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+", "+m.time+(m.live?' • <span class="live">LIVE</span>':"")+'</div><div class="teams"><span><img class="smalllogo" loading="lazy" src="'+m.homeLogo+'"> '+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+' <img class="smalllogo" loading="lazy" src="'+m.awayLogo+'"></span></div>'+statusLine(m)+"</div>"}
+function liveStatsHTML(m){
+ const h=m.homeStats||{},a=m.awayStats||{};
+ const has=[h.possession,h.shots,h.corners,a.possession,a.shots,a.corners].some(v=>v!==null&&v!==undefined);
+ if(!has)return "";
+ const hp=h.possession!==null&&h.possession!==undefined?Math.round(h.possession):null;
+ const ap=a.possession!==null&&a.possession!==undefined?Math.round(a.possession):(hp!==null?100-hp:null);
+ const line=(label,hv,av)=>{
+  if(hv===null||hv===undefined||av===null||av===undefined)return "";
+  return '<div class="statline"><b class="'+(hv>av?"win":"")+'">'+hv+'</b><span>'+label+'</span><b class="'+(av>hv?"win":"")+'">'+av+"</b></div>";
+ };
+ return '<div class="livestats">'
+  +(hp!==null?'<div class="posslabel">Umiliki wa Mpira</div><div class="possrow"><b>'+hp+'%</b><div class="possbar"><div style="width:'+hp+'%"></div></div><b>'+ap+"%</b></div>":"")
+  +line("Mashuti",h.shots,a.shots)
+  +line("Mashuti Golini",h.onTarget,a.onTarget)
+  +line("Kona",h.corners,a.corners)
+  +line("Faulo",h.fouls,a.fouls)
+  +"</div>";
+}
 function liveRow(m){
  const placed=placedPicks(safest,bonus,twoPlus).filter(p=>p.id===m.id);
  return '<div class="liverow">'
@@ -502,6 +551,7 @@ function liveRow(m){
  +'<div class="livescore">'+m.score+"</div>"
  +'<div class="liveteam right"><span>'+m.away+'</span><img loading="lazy" src="'+m.awayLogo+'"></div>'
  +"</div>"
+ +liveStatsHTML(m)
  +(placed.length?placed.map(p=>'<div class="livepick"><span class="source">'+p.source+'</span> <b class="pick">'+p.pick+"</b></div>").join(""):"")
  +"</div>";
 }
@@ -696,7 +746,7 @@ async function refreshLive(){
  const fresh=await fetchDay(LEO);
  if(fresh.length)today=fresh;
  const upd=f=>{const t=today.find(x=>x.id===f.id);
-  return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
+  return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score,homeStats:t.homeStats,awayStats:t.awayStats}:f};
  safest=safest.map(upd);bonus=bonus.map(upd);twoPlus=twoPlus.map(upd);analyzedAll=analyzedAll.map(upd);
  recordPicks(placedPicks(safest,bonus,twoPlus));
  await updateHistory();
@@ -715,7 +765,7 @@ async function refreshLive(){
  const frozenAll=loadJSON("huncho-analyzed-v35-"+LEO,null);
  if(frozen&&frozen.length&&frozenTwo&&frozenTwo.length&&frozenAll&&frozenAll.length){
   const upd=f=>{const t=today.find(x=>x.id===f.id);
-   return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
+   return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score,homeStats:t.homeStats,awayStats:t.awayStats}:f};
   safest=frozen.map(upd);
   bonus=(frozenBonus||[]).map(upd);
   twoPlus=frozenTwo.map(upd);
