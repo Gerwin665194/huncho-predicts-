@@ -139,7 +139,6 @@ async function analyze(m){
  prob.away=100-prob.home-prob.draw;
  const pois=(lam,k)=>{let s=0,f=1;for(let i=0;i<=k;i++){if(i)f*=i;s+=Math.pow(lam,i)/f}return Math.exp(-lam)*s};
  const homeGoals=Math.max(0.3,(h.gf+a.ga)/2),awayGoals=Math.max(0.3,(a.gf+h.ga)/2);
- // AI ina uhuru wa kuchagua kati ya options hizi, hata kama bookmaker hana odds yake
  const options=[
   {pick:"Over 1.5 Goals",type:"Over 1.5",p:1-pois(avgGoals,1),score:(h.over15+a.over15)/2*55+Math.min(avgGoals,3.4)*11-12,
    reason:"Mechi za mwisho za timu zote mbili zimekuwa na magoli, wastani unaotarajiwa ni "+avgGoals.toFixed(1)+". "+leagueNote},
@@ -166,7 +165,12 @@ async function analyze(m){
  ].sort((x,y)=>y.score-x.score);
  const best=options[0],conf=Math.max(65,Math.min(92,Math.round(best.score)));
  const odds=Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,best.p)))).toFixed(2);
- return{...m,pick:best.pick,type:best.type,reason:best.reason,h,a,conf,prob,odds};
+ // Bonus: market bora kati ya Handicap, Team Over 0.5, Under 4.5
+ const bonusBest=options.filter(o=>["Asian Handicap","Team Over 0.5","Under 4.5"].includes(o.type))[0];
+ const bonusConf=Math.max(65,Math.min(92,Math.round(bonusBest.score)));
+ const bonusOdds=Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,bonusBest.p)))).toFixed(2);
+ return{...m,pick:best.pick,type:best.type,reason:best.reason,h,a,conf,prob,odds,
+  bonusPick:bonusBest.pick,bonusType:bonusBest.type,bonusReason:bonusBest.reason,bonusConf,bonusOdds};
 }
 function loadJSON(key,fallback){try{return JSON.parse(localStorage.getItem(key)||"null")||fallback}catch(e){return fallback}}
 function saveJSON(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}}
@@ -197,10 +201,11 @@ function statusLine(m){
 }
 function fixtureCard(m){return '<div class="card"><div class="muted">'+m.league+" • Today, "+m.time+(m.live?' • <span class="live">LIVE</span>':"")+'</div><div class="teams"><span><img class="smalllogo" src="'+m.homeLogo+'"> '+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+' <img class="smalllogo" src="'+m.awayLogo+'"></span></div>'+statusLine(m)+"</div>"}
 function pickCard(m){return '<div class="card"><div class="row"><span class="muted">Today, '+m.time+'</span><span class="conf">'+(m.conf>=80?"High Conf":"Conf "+m.conf+"%")+'</span></div><div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.conf+'%"></div></div><p></p><button class="btn" onclick="showMatch(\''+m.id+'\')">Learn more</button></div>'}
+function bonusCard(m){return '<div class="card"><div class="row"><span class="muted">Today, '+m.time+'</span><span class="conf">'+(m.bonusConf>=80?"High Conf":"Conf "+m.bonusConf+"%")+'</span></div><div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.bonusPick+'</b> • Odds '+m.bonusOdds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.bonusConf+'%"></div></div><p class="muted">'+m.bonusReason+'</p></div>'}
 function historyCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+" • "+m.time+"</div><h3>"+m.home+" vs "+m.away+'</h3><div class="pick">'+m.pick+"</div><p>"+(m.finished?"FT: <b>"+m.score+"</b> • "+(m.won===null?"↩️ VOID":m.won?"✅ WON":"❌ LOST"):"⏳ Pending, bado haijachezwa")+"</p></div>"}
 const app=document.getElementById("app");
 document.getElementById("date").textContent=LEO;
-let today=[],safest=[],twoPlus=[],currentPage="Home";
+let today=[],safest=[],twoPlus=[],bonus=[],currentPage="Home";
 function tile(icon,title,big,small,page){
  return '<div class="tile" onclick="showPage(\''+page+'\')"><div class="icon">'+icon+"</div><h3>"+title+'</h3><div class="big">'+big+"</div><p>"+small+"</p></div>"}
 function probRow(label,val){return '<div class="prow"><span>'+label+'</span><div class="bar"><div style="width:'+val+'%"></div></div><b>'+val+'%</b></div>'}
@@ -211,11 +216,13 @@ const pages={
   +tile("🧠","AI Analysis","Auto","Match analysis","Analysis")
   +tile("🕘","Prediction History","Track","Past results","History")
   +tile("🎯","2+ Odds Special",twoPlus.length?twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2):"Auto","Mechi 5 za siku","TwoPlus")
+  +tile("🎁","Bonus","Auto","Handicap, Team Over 0.5, Under 4.5 ("+bonus.length+")","Bonus")
   +'</div><div class="wide"><h3>Risk Control</h3><p>Kuzuia kuonyesha predictions zenye ushahidi mdogo na kufuatilia makosa ya mfumo.</p></div>',
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
  "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi 5 zenye confidence kubwa zaidi baada ya deep analysis.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo.</div>'),
+ "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Asian Handicap, Team Over 0.5 na Under 4.5 tu.</p>"+(bonus.length?bonus.map(bonusCard).join(""):'<div class="card">Hakuna bonus leo.</div>'),
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
 };
@@ -244,8 +251,9 @@ function showMatch(id){
 async function refreshLive(){
  const fresh=await fetchDay(LEO);
  if(fresh.length)today=fresh;
- safest=safest.map(f=>{const t=today.find(x=>x.id===f.id);
-  return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f});
+ const upd=f=>{const t=today.find(x=>x.id===f.id);
+  return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
+ safest=safest.map(upd);bonus=bonus.map(upd);
  twoPlus=twoPlus.map(f=>safest.find(x=>x.id===f.id)||f);
  recordPicks(safest);
  if(currentPage!=="Detail")showPage(currentPage);
@@ -253,12 +261,14 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v13-"+LEO,null);
+ const frozen=loadJSON("huncho-safest-v14-"+LEO,null);
+ const frozenBonus=loadJSON("huncho-bonus-v14-"+LEO,null);
  if(frozen&&frozen.length){
-  safest=frozen.map(f=>{const t=today.find(x=>x.id===f.id);
-   return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f});
+  const upd=f=>{const t=today.find(x=>x.id===f.id);
+   return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
+  safest=frozen.map(upd);
+  bonus=(frozenBonus||[]).map(upd);
  }else{
-  // South Africa haichambuliwi, inabaki Today's Matches tu
   const candidates=today.filter(m=>!m.finished&&m.league!=="South Africa Premiership").slice(0,48);
   const analyzed=[];
   for(let i=0;i<candidates.length;i+=6){
@@ -273,9 +283,10 @@ async function refreshLive(){
    safest.push(m);
    if(safest.length>=12)break;
   }
-  if(safest.length)saveJSON("huncho-safest-v13-"+LEO,safest);
+  bonus=[...analyzed].sort((a,b)=>b.bonusConf-a.bonusConf).slice(0,12);
+  if(safest.length)saveJSON("huncho-safest-v14-"+LEO,safest);
+  if(bonus.length)saveJSON("huncho-bonus-v14-"+LEO,bonus);
  }
- // 2+ Odds: mechi 5 kila siku, confidence kubwa kwanza
  const pool=[...safest].sort((a,b)=>b.conf-a.conf);
  twoPlus=pool.slice(0,5);
  recordPicks(safest);
