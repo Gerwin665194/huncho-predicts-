@@ -149,9 +149,10 @@ async function analyze(m){
    reason:m.home+" imeshinda mechi "+h.w+" kati ya "+h.n+" za mwisho, sare inarudisha dau"},
   {pick:m.away+" Draw No Bet",type:"Draw No Bet",side:"away",p:prob.away/(prob.home+prob.away),score:a.w/a.n*48+(1-h.w/h.n)*34+(a.gf-h.gf)*5,
    reason:m.away+" imeshinda mechi "+a.w+" kati ya "+a.n+" za mwisho, sare inarudisha dau"}
- ].sort((x,y)=>y.score-x.score);
- const best=options[0],conf=Math.max(65,Math.min(92,Math.round(best.score)));
- const odds=Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,best.p)))).toFixed(2);
+ ].map(o=>({...o,conf:Math.max(60,Math.min(92,Math.round(o.score))),
+   odds:Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,o.p)))).toFixed(2)}))
+  .sort((x,y)=>y.score-x.score);
+ const best=options[0];
  const bonusOptions=options
   .filter(o=>["Handicap","Team Over 0.5","Under 4.5"].includes(o.type))
   .filter(o=>{
@@ -162,20 +163,16 @@ async function analyze(m){
    return !bigTeam;
   })
   .map(o=>({pick:o.pick,type:o.type,reason:o.reason,
-   conf:Math.round(Math.max(0.5,Math.min(0.95,o.p))*100),
-   odds:Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,o.p)))).toFixed(2)}));
- return{...m,pick:best.pick,type:best.type,side:best.side||"",p:best.p,reason:best.reason,h,a,conf,prob,odds,bonusOptions};
+   conf:Math.round(Math.max(0.5,Math.min(0.95,o.p))*100),odds:o.odds}));
+ return{...m,pick:best.pick,type:best.type,side:best.side||"",p:best.p,reason:best.reason,
+  h,a,conf:best.conf,prob,odds:best.odds,options,bonusOptions};
 }
-// Consensus ya watu wengi (TipMaster), si tip ya mtu mmoja
 function normName(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\b(fc|cf|sc|ac|the|club|de|city|united|utd)\b/g," ").replace(/\s+/g," ").trim()}
 function findShares(obj,depth){
  if(!obj||typeof obj!=="object"||depth>5)return null;
  const num=v=>typeof v==="number"?v:(typeof v==="string"&&v.trim()!==""&&!isNaN(v)?Number(v):null);
  const h=num(obj.home),d=num(obj.draw),a=num(obj.away);
  if(h!==null&&d!==null&&a!==null&&(h+d+a)>0.5)return{home:h,draw:d,away:a};
- for(const k of["outcome","crowd","expert","bands","shares","split","consensus","all","top20","top25"]){
-  if(obj[k]){const r=findShares(obj[k],depth+1);if(r)return r}
- }
  for(const k in obj){const r=findShares(obj[k],depth+1);if(r)return r}
  return null;
 }
@@ -192,10 +189,9 @@ async function fetchConsensus(){
     const hn=typeof home==="object"?home.name:home,an=typeof away==="object"?away.name:away;
     const shares=findShares(x,0);
     if(hn&&an&&shares){
-     let s={...shares};const t=s.home+s.draw+s.away;
-     if(t>1.5){s={home:s.home/t*100,draw:s.draw/t*100,away:s.away/t*100}}
-     else{s={home:s.home*100,draw:s.draw*100,away:s.away*100}}
-     out.push({home:normName(hn),away:normName(an),shares:s});
+     const t=shares.home+shares.draw+shares.away;
+     out.push({home:normName(hn),away:normName(an),
+      shares:{home:shares.home/t*100,draw:shares.draw/t*100,away:shares.away/t*100}});
     }
    });
   }catch(e){}
@@ -207,36 +203,48 @@ function consensusFor(m,cons){
  const hit=cons.find(c=>(c.home.includes(h)||h.includes(c.home))&&(c.away.includes(a)||a.includes(c.away)));
  return hit?hit.shares:null;
 }
-function consensusScore(m,shares){
+function consensusScore(opt,shares){
  if(!shares)return null;
- if(m.type==="1X")return shares.home+shares.draw;
- if(m.type==="2X")return shares.away+shares.draw;
- if(m.type==="1/2")return shares.home+shares.away;
- if(m.side==="home")return shares.home+shares.draw*0.5;
- if(m.side==="away")return shares.away+shares.draw*0.5;
+ if(opt.type==="1X")return shares.home+shares.draw;
+ if(opt.type==="2X")return shares.away+shares.draw;
+ if(opt.type==="1/2")return shares.home+shares.away;
+ if(opt.side==="home")return shares.home+shares.draw*0.5;
+ if(opt.side==="away")return shares.away+shares.draw*0.5;
  return null;
 }
 function buildTwoPlus(pool,cons){
- // Ukaguzi wa mwisho kabla ya kuweka mkenani
- const verified=pool.filter(m=>!m.finished&&!m.live&&m.conf>=75&&m.p>=0.72);
- let scored=verified.map(m=>{
-  const cs=consensusScore(m,consensusFor(m,cons));
-  return{...m,consensus:cs===null?null:Math.round(cs),
-   finalScore:cs===null?m.conf:m.conf*0.6+cs*0.4,agrees:cs===null?null:cs>=60};
- });
- const agreed=scored.filter(m=>m.agrees===true);
- // Hakuna tunazokubaliana na consensus: tumia AI yetu pekee
- const useConsensus=agreed.length>=3;
- if(useConsensus)scored=scored.filter(m=>m.agrees!==false);
- scored.sort((a,b)=>b.finalScore-a.finalScore);
- const slip=[];let total=1;
- for(const m of scored){
-  if(slip.length>=6)break;
-  slip.push({...m,source:useConsensus&&m.agrees?"Stats + Consensus":"AI yetu"});
-  total*=Number(m.odds);
-  if(total>=2.10&&slip.length>=3)break;
+ const tiers=[[75,0.72],[72,0.68],[70,0.65],[65,0.60]];
+ for(const [minConf,minP] of tiers){
+  const candidates=[];
+  pool.filter(m=>!m.finished&&!m.live).forEach(m=>{
+   const shares=consensusFor(m,cons);
+   // Linganisha markets zote, rekebisha yenye mashaka kwa kuchagua salama zaidi
+   const opts=m.options
+    .filter(o=>o.conf>=minConf&&o.p>=minP&&Number(o.odds)>=1.10)
+    .map(o=>{
+     const cs=consensusScore(o,shares);
+     return{...o,consensus:cs===null?null:Math.round(cs),
+      finalScore:cs===null?o.conf:o.conf*0.6+cs*0.4,agrees:cs===null?null:cs>=60};
+    })
+    .filter(o=>o.agrees!==false)
+    .sort((a,b)=>b.finalScore-a.finalScore);
+   if(opts.length){
+    const o=opts[0];
+    candidates.push({...m,pick:o.pick,type:o.type,side:o.side||"",p:o.p,conf:o.conf,
+     odds:o.odds,reason:o.reason,consensus:o.consensus,finalScore:o.finalScore,
+     source:o.agrees?"Stats + Consensus":"AI yetu"});
+   }
+  });
+  candidates.sort((a,b)=>b.finalScore-a.finalScore);
+  const slip=[];let total=1;
+  for(const m of candidates){
+   if(slip.length>=8)break;
+   slip.push(m);total*=Number(m.odds);
+   if(total>=2.10&&slip.length>=3)break;
+  }
+  if(total>=2.10&&slip.length>=3)return slip;
  }
- return total>=2.10?slip:[];
+ return[];
 }
 function loadJSON(key,fallback){try{return JSON.parse(localStorage.getItem(key)||"null")||fallback}catch(e){return fallback}}
 function saveJSON(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}}
@@ -287,7 +295,7 @@ const pages={
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Stats zetu 60% + consensus 40%. Consensus ikikosa, AI yetu pekee. Kila mechi imepitia ukaguzi wa confidence.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi zilizopita ukaguzi wa kutengeneza mkeka wa 2.10+ leo.</div>'),
+ "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Markets zote zimelinganishwa na consensus, zenye mashaka zimerekebishwa. Consensus ikikosa, AI yetu pekee.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo.</div>'),
  "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Handicap, Team Over 0.5 na Under 4.5, confidence zaidi ya 75% tu.</p>"+(bonus.length?bonus.map(bonusCard).join(""):'<div class="card">Hakuna mechi zenye confidence zaidi ya 75% leo.</div>'),
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
@@ -326,15 +334,15 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v20-"+LEO,null);
- const frozenBonus=loadJSON("huncho-bonus-v20-"+LEO,null);
- const frozenTwo=loadJSON("huncho-twoplus-v20-"+LEO,null);
- if(frozen&&frozen.length){
+ const frozen=loadJSON("huncho-safest-v21-"+LEO,null);
+ const frozenBonus=loadJSON("huncho-bonus-v21-"+LEO,null);
+ const frozenTwo=loadJSON("huncho-twoplus-v21-"+LEO,null);
+ if(frozen&&frozen.length&&frozenTwo&&frozenTwo.length){
   const upd=f=>{const t=today.find(x=>x.id===f.id);
    return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
   safest=frozen.map(upd);
   bonus=(frozenBonus||[]).map(upd);
-  twoPlus=(frozenTwo||[]).map(upd);
+  twoPlus=frozenTwo.map(upd);
  }else{
   const candidates=today.filter(m=>!m.finished&&m.league!=="South Africa Premiership").slice(0,48);
   const analyzed=[];
@@ -366,9 +374,9 @@ async function refreshLive(){
   }
   const cons=await fetchConsensus();
   twoPlus=buildTwoPlus(analyzed,cons);
-  if(safest.length)saveJSON("huncho-safest-v20-"+LEO,safest);
-  if(bonus.length)saveJSON("huncho-bonus-v20-"+LEO,bonus);
-  if(twoPlus.length)saveJSON("huncho-twoplus-v20-"+LEO,twoPlus);
+  if(safest.length)saveJSON("huncho-safest-v21-"+LEO,safest);
+  if(bonus.length)saveJSON("huncho-bonus-v21-"+LEO,bonus);
+  if(twoPlus.length)saveJSON("huncho-twoplus-v21-"+LEO,twoPlus);
  }
  recordPicks(safest);
  await updateHistory();
