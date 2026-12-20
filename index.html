@@ -24,15 +24,13 @@ h1{margin:0;font-size:26px;letter-spacing:.5px;
  border-radius:12px;padding:10px 12px;color:#fff;font-size:15px;color-scheme:dark}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tile{border-radius:20px;padding:18px;min-height:150px;cursor:pointer;color:#fff;
- box-shadow:0 8px 20px rgba(0,0,0,.35);transition:transform .15s}
-.tile:active{transform:scale(.97)}
+ box-shadow:0 8px 20px rgba(0,0,0,.35)}
 .tile .icon{font-size:28px}
 .tile h3{margin:12px 0 8px;font-size:19px;line-height:1.25}
 .tile .big{font-size:30px;font-weight:800;margin:6px 0}
 .tile p{color:rgba(255,255,255,.85);margin:4px 0 0;font-size:14px}
 .t-matches{background:linear-gradient(135deg,#2563eb,#06b6d4)}
 .t-safest{background:linear-gradient(135deg,#059669,#34d399)}
-.t-analysis{background:linear-gradient(135deg,#7c3aed,#c084fc)}
 .t-history{background:linear-gradient(135deg,#475569,#94a3b8)}
 .t-twoplus{background:linear-gradient(135deg,#dc2626,#f97316)}
 .t-bonus{background:linear-gradient(135deg,#db2777,#f59e0b)}
@@ -41,7 +39,7 @@ h1{margin:0;font-size:26px;letter-spacing:.5px;
  border-radius:20px;padding:18px;margin-top:12px}
 .wide h3{margin:0 0 8px}.wide p{color:#9aa7c7;line-height:1.5;margin:0}
 .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
- border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+ border-radius:20px;padding:18px;margin:12px 0}
 .big2{font-size:30px;color:#00e5a0;font-weight:800}
 .pick{color:#00e5a0;font-weight:bold}.muted{color:#9aa7c7;font-size:13px}
 .live{color:#ff5c5c;font-weight:bold}
@@ -66,16 +64,16 @@ h2{margin:14px 0 6px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.15);
  border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer}
-.chip.active{background:linear-gradient(90deg,#0891b2,#22d3ee);font-weight:bold;border:0}
-.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-table{width:100%;min-width:430px;border-collapse:collapse;font-size:14px}
-th{color:#9aa7c7;text-align:center;padding:10px 4px;font-size:12px;
- position:sticky;top:0;background:#141d3d;z-index:1}
-td{text-align:center;padding:10px 4px;border-top:1px solid rgba(255,255,255,.08);white-space:nowrap}
-td.team{text-align:left;font-weight:600;white-space:normal;min-width:130px}
-td img{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:6px}
-tr.ucl td:first-child{border-left:3px solid #00e5a0}
-tr.rel td:first-child{border-left:3px solid #ff5c5c}
+.chip.active{background:#0891b2;font-weight:bold;border:0}
+.shead,.srow{display:grid;grid-template-columns:28px 1fr 30px 30px 30px 30px 38px 38px;
+ align-items:center;gap:2px;padding:10px 6px;font-size:14px;text-align:center}
+.shead{color:#9aa7c7;font-size:12px}
+.srow{border-top:1px solid rgba(255,255,255,.08)}
+.srow .team{text-align:left;font-weight:600;display:flex;align-items:center;gap:7px;min-width:0}
+.srow .team span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow img{width:22px;height:22px;object-fit:contain;flex:none}
+.srow.ucl{border-left:3px solid #00e5a0}
+.srow.rel{border-left:3px solid #ff5c5c}
 .pts{font-weight:800;color:#00e5a0}
 .source{background:rgba(0,180,255,.18);color:#38bdf8;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:bold}
 </style></head><body>
@@ -141,23 +139,28 @@ async function fetchDay(date){
 }
 async function fetchStandings(code){
  if(standingsCache[code])return standingsCache[code];
+ const saved=loadJSON("huncho-standings-"+code,null);
+ if(saved&&Date.now()-saved.at<6*60*60*1000){
+  standingsCache[code]=saved.rows;return saved.rows;
+ }
  try{
   const r=await fetch("https://site.api.espn.com/apis/v2/sports/soccer/"+code+"/standings");
-  if(!r.ok)return[];
+  if(!r.ok)return saved?saved.rows:[];
   const j=await r.json();
   const entries=(((j.children||[])[0]||{}).standings||{}).entries||[];
   const stat=(e,name)=>{const s=(e.stats||[]).find(x=>x.name===name);
    return s?(s.displayValue!==undefined?s.displayValue:s.value):"-"};
   const rows=entries.map((e,i)=>({
-   pos:i+1,name:e.team.displayName,
+   pos:i+1,name:e.team.shortDisplayName||e.team.displayName,
    logo:(e.team.logos&&e.team.logos[0]&&e.team.logos[0].href)||"",
    played:stat(e,"gamesPlayed"),won:stat(e,"wins"),drawn:stat(e,"ties"),
    lost:stat(e,"losses"),gd:stat(e,"pointDifferential"),points:stat(e,"points")
   })).sort((a,b)=>Number(b.points)-Number(a.points)||Number(b.gd)-Number(a.gd));
   rows.forEach((row,i)=>row.pos=i+1);
   standingsCache[code]=rows;
+  saveJSON("huncho-standings-"+code,{at:Date.now(),rows});
   return rows;
- }catch(e){return[]}
+ }catch(e){return saved?saved.rows:[]}
 }
 async function teamStats(code,teamId){
  try{
@@ -384,7 +387,7 @@ function statusLine(m){
  if(m.finished)return "<p>FT: <b>"+m.score+"</b></p>";
  return "";
 }
-function fixtureCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+", "+m.time+(m.live?' • <span class="live">LIVE</span>':"")+'</div><div class="teams"><span><img class="smalllogo" src="'+m.homeLogo+'"> '+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+' <img class="smalllogo" src="'+m.awayLogo+'"></span></div>'+statusLine(m)+"</div>"}
+function fixtureCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+", "+m.time+(m.live?' • <span class="live">LIVE</span>':"")+'</div><div class="teams"><span><img class="smalllogo" loading="lazy" src="'+m.homeLogo+'"> '+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+' <img class="smalllogo" loading="lazy" src="'+m.awayLogo+'"></span></div>'+statusLine(m)+"</div>"}
 function pickCard(m,fromPage){return '<div class="card"><div class="row"><span class="muted">'+m.date+", "+m.time+'</span><span class="conf">'+(m.conf>=80?"High Conf":"Conf "+m.conf+"%")+'</span></div>'+(m.source?'<p><span class="source">'+m.source+"</span></p>":"")+'<div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.conf+'%"></div></div><p></p><button class="btn" onclick="showMatch(\''+m.id+'\',\''+fromPage+'\')">Learn more</button></div>'}
 function bonusCard(m){return '<div class="card"><div class="row"><span class="muted">'+m.date+", "+m.time+'</span><span class="conf">Conf '+m.bonusConf+'%</span></div><div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.bonusPick+'</b> • Odds '+m.bonusOdds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.bonusConf+'%"></div></div><p class="muted">'+m.bonusReason+'</p></div>'}
 function historyCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+" • "+m.time+"</div><h3>"+m.home+" vs "+m.away+'</h3><div class="pick">'+m.pick+"</div><p>"+(m.finished?"FT: <b>"+m.score+"</b> • "+(m.won===null?"↩️ VOID":m.won?"✅ WON":"❌ LOST"):"⏳ Pending, bado haijachezwa")+"</p></div>"}
@@ -403,22 +406,18 @@ function standingsHTML(){
  if(!rows)body='<div class="card">Inapakia msimamo...</div>';
  else if(!rows.length)body='<div class="card">Msimamo haupatikani kwa sasa.</div>';
  else{
-  const trs=rows.map(r=>'<tr class="'+(r.pos<=4?"ucl":r.pos>rows.length-3?"rel":"")+'"><td>'+r.pos+'</td><td class="team"><img src="'+r.logo+'">'+r.name+"</td><td>"+r.played+"</td><td>"+r.won+"</td><td>"+r.drawn+"</td><td>"+r.lost+"</td><td>"+r.gd+'</td><td class="pts">'+r.points+"</td></tr>").join("");
-  body='<div class="card" style="padding:8px 10px"><div class="tablewrap"><table><tr><th>#</th><th style="text-align:left">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>'+trs+"</table></div></div>"
+  const trs=rows.map(r=>'<div class="srow '+(r.pos<=4?"ucl":r.pos>rows.length-3?"rel":"")+'"><div>'+r.pos+'</div><div class="team"><img loading="lazy" decoding="async" width="22" height="22" src="'+r.logo+'"><span>'+r.name+"</span></div><div>"+r.played+"</div><div>"+r.won+"</div><div>"+r.drawn+"</div><div>"+r.lost+"</div><div>"+r.gd+'</div><div class="pts">'+r.points+"</div></div>").join("");
+  body='<div class="card" style="padding:8px 6px"><div class="shead"><div>#</div><div style="text-align:left">Team</div><div>P</div><div>W</div><div>D</div><div>L</div><div>GD</div><div>Pts</div></div>'+trs+"</div>"
    +'<p class="muted">🟢 Top 4 Champions League • 🔴 3 za mwisho kushuka daraja</p>';
  }
  return "<h2>League Standings</h2><div class=\"chips\">"+chips+"</div>"+body;
 }
 async function setStandings(code){
  standingsCode=code;
- const y=window.scrollY;
  showPage("Standings",true);
- window.scrollTo(0,y);
- await fetchStandings(code);
- if(currentPage==="Standings"){
-  const y2=window.scrollY;
-  showPage("Standings",true);
-  window.scrollTo(0,y2);
+ if(!standingsCache[code]){
+  await fetchStandings(code);
+  if(currentPage==="Standings"&&standingsCode===code)showPage("Standings",true);
  }
 }
 async function dayData(date){
@@ -466,14 +465,12 @@ const pages={
  "Home":()=>'<div class="grid">'
   +tile("📅","Today's Matches","Live","Mechi halisi ("+today.length+")","Matches","t-matches")
   +tile("🛡️","Safest Picks","Auto","Filtered picks ("+safest.length+")","Safest","t-safest")
-  +tile("🧠","AI Analysis","Auto","Match analysis","Analysis","t-analysis")
   +tile("🕘","Prediction History","Track","Past results","History","t-history")
   +tile("🎯","2+ Odds Special",twoPlus.length?twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2):"Auto","Mkeka wa mechi 6+ ("+twoPlus.length+")","TwoPlus","t-twoplus")
   +tile("🎁","Bonus","Auto","Multigoals 1-4, Euro Handicap, Under 4.5, Team 0.5 ("+bonus.length+")","Bonus","t-bonus")
   +tile("🏆","League Standings","Top 5","Premier League, La Liga, Serie A, Bundesliga, Ligue 1","Standings","t-standings")
   +'</div><div class="wide"><h3>Risk Control</h3><p>Kuzuia kuonyesha predictions zenye ushahidi mdogo na kufuatilia makosa ya mfumo.</p></div>',
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
- "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(m=>pickCard(m,"Analysis")).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(m=>pickCard(m,"Safest")).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
  "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+" zilizochaguliwa kwa deep analysis ya mechi 5 za mwisho, kila market imepita kinga za hatari.</p></div>"+twoPlus.map(m=>pickCard(m,"TwoPlus")).join(""):'<div class="card">Hakuna mechi za kutosha leo. Zilizochambuliwa: '+analyzedCount+"</div>"),
  "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Multigoals 1-4, European Handicap 3 Way, Under 4.5 na Team Over 0.5.</p>"+(bonus.length?bonus.map(bonusCard).join(""):'<div class="card">Hakuna Bonus leo.</div>'),
@@ -510,17 +507,16 @@ function showMatch(id,fromPage){
  window.scrollTo(0,0);
 }
 async function refreshLive(){
+ if(["Detail","Standings","Search"].includes(currentPage))return;
  const fresh=await fetchDay(LEO);
  if(fresh.length)today=fresh;
  const upd=f=>{const t=today.find(x=>x.id===f.id);
   return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
  safest=safest.map(upd);bonus=bonus.map(upd);twoPlus=twoPlus.map(upd);analyzedAll=analyzedAll.map(upd);
  recordPicks(safest);
- if(!["Detail","Standings","Search"].includes(currentPage)){
-  const y=window.scrollY;
-  showPage(currentPage,true);
-  window.scrollTo(0,y);
- }
+ const y=window.scrollY;
+ showPage(currentPage,true);
+ window.scrollTo(0,y);
 }
 (async()=>{
  today=await fetchDay(LEO);
@@ -557,6 +553,8 @@ async function refreshLive(){
  recordPicks(safest);
  await updateHistory();
  showPage("Home");
- setInterval(refreshLive,60000);
+ // Pakia msimamo kimya kimya nyuma, ili ukiingia uje papo hapo
+ setTimeout(()=>{TOP5.forEach(([code])=>fetchStandings(code))},1500);
+ setInterval(refreshLive,120000);
 })();
 </script></body></html>
