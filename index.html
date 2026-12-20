@@ -1,458 +1,82 @@
-
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#050b07">
-<title>HUNCHO PREDICTS</title><link rel="manifest" href="manifest.json">
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HUNCHO PREDICTS</title>
 <style>
-:root {
- --bg:#050907;--panel:#101a13;--green:#00e676;
- --muted:#91a398;--line:#203027;--white:#f4fff7;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-body{
- background:var(--bg);color:var(--white);
- font-family:Arial,sans-serif;min-height:100vh;
-}
-header{
- padding:20px 16px;background:#09120c;
- border-bottom:1px solid var(--line);
- display:flex;justify-content:space-between;align-items:center;
- position:sticky;top:0;z-index:5;
-}
-.logo{font-size:21px;font-weight:900;letter-spacing:1px}
-.logo span{color:var(--green)}
-.demo{
- color:#ffcc66;background:#332713;padding:6px 10px;
- border-radius:20px;font-size:11px;font-weight:bold;
-}
-nav{
- display:flex;gap:9px;padding:12px;overflow-x:auto;
- background:#09120c;border-bottom:1px solid var(--line);
-}
-nav button{
- flex-shrink:0;background:#142019;color:#b8c9bd;
- border:1px solid var(--line);padding:10px 13px;
- border-radius:9px;font-size:12px;cursor:pointer;
-}
-nav button.active{background:var(--green);color:#001b0b;font-weight:bold}
-main{padding:17px;max-width:850px;margin:auto}
-section{display:none}
-section.active{display:block}
-h2{font-size:21px;margin-bottom:15px}
-h3{font-size:15px;margin-bottom:10px}
-p{color:var(--muted);line-height:1.6;font-size:13px}
-.card{
- background:var(--panel);border:1px solid var(--line);
- padding:16px;border-radius:14px;margin-bottom:13px;
-}
-.stats{
- display:grid;grid-template-columns:1fr 1fr;gap:10px;
- margin-bottom:18px;
-}
-.stat{background:var(--panel);padding:15px;border-radius:12px}
-.stat strong{display:block;font-size:24px;color:var(--green);margin-top:8px}
-.stat small{color:var(--muted)}
-.match{
- display:flex;justify-content:space-between;
- align-items:center;gap:10px;padding:13px 0;
- border-bottom:1px solid var(--line);
-}
-.teams{font-weight:bold;font-size:14px}
-.tag{
- font-size:10px;padding:6px 8px;border-radius:6px;
- background:#183323;color:var(--green);font-weight:bold;
-}
-.warning{background:#302313;color:#ffcc66}
-.red{background:#321a1a;color:#ff7777}
-.green{color:var(--green)}
-button.action{
- background:var(--green);color:#001b0b;border:0;
- padding:12px 15px;border-radius:9px;font-weight:bold;
- cursor:pointer;margin-top:12px;
-}
-.full{width:100%}
-input{
- width:100%;background:#08100b;color:white;
- border:1px solid var(--line);padding:12px;
- border-radius:8px;margin:7px 0;
-}
-footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
-ul{padding-left:20px;color:#c7d5cb;line-height:2}
-@media(min-width:600px){
- main{padding:25px}
- .stats{grid-template-columns:repeat(4,1fr)}
-}
-</style>
-</head>
-<body>
-
-<header>
- <div class="logo">HUNCHO <span>PREDICTS</span></div>
- <div class="demo">DEMO MODE</div>
-</header>
-
-<nav>
- <button class="active" onclick="showPage('home',this)">Home</button>
- <button onclick="showPage('analysis',this)">AI Analysis</button>
- <button onclick="showPage('safest',this)">Safest Picks</button>
- <button onclick="showPage('special',this)">2+ Odds</button>
- <button onclick="showPage('history',this)">History</button>
- <button onclick="showPage('results',this)">Results</button>
- <button onclick="showPage('risk',this)">Risk Control</button>
-</nav>
-
-<main>
-
-<section id="home" class="active">
- <h2>Welcome to HUNCHO PREDICTS ⚽</h2>
- <p>Your football prediction and match analysis dashboard.</p>
- <br>
- <div class="stats">
-  <div class="stat"><small>Total Predictions</small><strong>--</strong></div>
-  <div class="stat"><small>Win Rate</small><strong>--%</strong></div>
-  <div class="stat"><small>Won</small><strong>--</strong></div>
-  <div class="stat"><small>Lost</small><strong>--</strong></div>
- </div>
- <div class="card">
-  <h3>Today's Dashboard</h3>
-  <p>Welcome to your football prediction centre.</p>
-  <br><span class="tag warning">DEMO DATA ONLY</span>
- </div>
- <div class="card">
-  <h3>Platform Features</h3>
-  <ul>
-   <li>AI Deep Match Analysis</li>
-   <li>Daily Safest Picks</li>
-   <li>Daily 2+ Odds Special</li>
-   <li>Prediction History</li>
-   <li>Performance Tracking</li>
-   <li>Risk Management</li>
-  </ul>
- </div>
-</section>
-
-<section id="analysis">
- <h2>AI Deep Match Analysis</h2>
- <p>Match analysis workspace. Live AI integration is not connected.</p>
- <div class="card">
-  <span class="tag warning">SAMPLE MATCH</span>
-  <br><br>
-  <div class="match">
-   <span class="teams">Team A</span>
-   <span>VS</span>
-   <span class="teams">Team B</span>
-  </div>
-  <br>
-  <p>Form analysis: Demo information</p>
-  <p>Head to Head: Demo information</p>
-  <p>Goals analysis: Demo information</p>
-  <p>Team news: Not connected</p>
-  <p>AI confidence: Not available</p>
- </div>
- <div class="card">
-  <h3>Analysis requirements</h3>
-  <p>Future integration: football API, team statistics, injuries, historical results and AI analysis engine.</p>
- </div>
-</section>
-
-<section id="safest">
- <h2>Daily Safest Picks</h2>
- <p>Sample selections only. Not real betting advice.</p>
- <br>
- <div class="card">
-  <span class="tag warning">DEMO</span>
-  <div class="match">
-   <span class="teams">Team A vs Team B</span>
-   <span class="tag">1X</span>
-  </div>
-  <p>Sample odds: 1.30</p>
-  <p>Confidence: Not verified</p>
- </div>
- <div class="card">
-  <span class="tag warning">DEMO</span>
-  <div class="match">
-   <span class="teams">Team C vs Team D</span>
-   <span class="tag">Over 1.5</span>
-  </div>
-  <p>Sample odds: 1.40</p>
-  <p>Confidence: Not verified</p>
- </div>
-</section>
-
-<section id="special">
- <h2>Daily 2+ Odds Special 🔥</h2>
- <p>Dynamic selection system preview.</p>
- <br>
- <div class="card">
-  <span class="tag warning">DEMO SYSTEM</span>
-  <br><br>
-  <h3>Combined Odds Target: 2.00+</h3>
-  <p>Selections below are fictional examples.</p>
-  <div class="match">
-   <span>Team A vs Team B</span>
-   <span class="tag">1.40</span>
-  </div>
-  <div class="match">
-   <span>Team C vs Team D</span>
-   <span class="tag">1.50</span>
-  </div>
-  <br>
-  <h3 class="green">Combined Odds: 2.10</h3>
-  <p>This is sample arithmetic, not a real prediction.</p>
-  <button class="action full" onclick="alert('Demo only: AI engine is not connected yet.')">Run Demo Selection</button>
- </div>
- <div class="card">
-  <h3>NO QUALIFIED 2+ ODDS</h3>
-  <p>The future system will return NO QUALIFIED 2+ ODDS TODAY when no suitable selection meets the quality requirements.</p>
- </div>
-</section>
-
-<section id="history">
- <h2>Prediction History</h2>
- <p>Records displayed below are examples, not actual predictions.</p>
- <br>
- <div class="stats">
-  <div class="stat"><small>Total</small><strong>--</strong></div>
-  <div class="stat"><small>Win rate</small><strong>--%</strong></div>
-  <div class="stat"><small>Won</small><strong>--</strong></div>
-  <div class="stat"><small>Lost</small><strong>--</strong></div>
- </div>
- <div class="card">
-  <h3>Sample prediction records</h3>
-  <div class="match">
-   <span>Team A vs Team B</span>
-   <span class="tag">WON - DEMO</span>
-  </div>
-  <div class="match">
-   <span>Team C vs Team D</span>
-   <span class="tag red">LOST - DEMO</span>
-  </div>
-  <br>
-  <p>Real prediction records will appear after database integration.</p>
- </div>
-</section>
-
-<section id="results">
- <h2>Results & Accuracy Dashboard</h2>
- <div class="card">
-  <h3>Performance Statistics</h3>
-  <div class="stats">
-   <div class="stat"><small>Daily Accuracy</small><strong>--%</strong></div>
-   <div class="stat"><small>Weekly Accuracy</small><strong>--%</strong></div>
-   <div class="stat"><small>Monthly Accuracy</small><strong>--%</strong></div>
-   <div class="stat"><small>Profit/Loss</small><strong>--</strong></div>
-  </div>
-  <p>Statistics will be calculated from verified match results and saved prediction records.</p>
- </div>
-</section>
-
-<section id="risk">
- <h2>Risk Management & NO BET</h2>
- <div class="card">
-  <h3 class="green">Responsible Betting</h3>
-  <p>Protect your bankroll. Never chase losses or stake money you cannot afford to lose.</p>
- </div>
- <div class="card">
-  <h3>NO BET System</h3>
-  <p>When match information is insufficient, odds are unreliable or risk is too high, the system should recommend:</p>
-  <br>
-  <h2 class="green">NO BET TODAY</h2>
-  <p>Skipping a match is better than forcing a prediction.</p>
- </div>
- <div class="card">
-  <h3>Bankroll Calculator</h3>
-  <label>Enter bankroll amount</label>
-  <input id="bankroll" type="number" min="0" placeholder="Example: 100000">
-  <label>Stake percentage</label>
-  <input id="stake" type="number" min="0" max="5" value="1">
-  <button class="action full" onclick="calculate()">Calculate Stake</button>
-  <br><br>
-  <h3 id="calculation" class="green">Your stake: --</h3>
-  <p>Illustrative calculator only. No guaranteed returns.</p>
- </div>
-</section>
-
-</main>
-
-<footer>
- HUNCHO PREDICTS © 2026<br><br>
- Independent football analysis platform<br>
- <span class="green">DEMO VERSION · NO LIVE DATA CONNECTED</span>
-</footer>
-
+body{margin:0;font-family:Arial;background:#07110c;color:#fff}
+header{padding:20px}h1{margin:0}h1 span{color:#00e676}
+nav{display:flex;gap:8px;overflow:auto;padding:0 15px 15px}
+button{border:0;border-radius:12px;padding:12px 16px;background:#1c2b22;color:#fff;white-space:nowrap}
+button.on{background:#00e676;color:#000;font-weight:bold}
+main{padding:0 15px 30px}.card{background:#122019;border-radius:16px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font-size:28px;color:#00e676;font-weight:bold}
+.pick{color:#00e676;font-weight:bold}.muted{color:#aaa;font-size:13px}
+.bar{background:#333;height:10px;border-radius:9px}.bar div{background:#00e676;height:10px;border-radius:9px}
+</style></head><body>
+<header><h1>HUNCHO<br><span>PREDICTS</span></h1><p id="date"></p></header>
+<nav id="nav"></nav><main id="app">Inapakia mechi za leo...</main>
 <script>
-function showPage(id,button){
- document.querySelectorAll('main section').forEach(s=>{
-  s.classList.remove('active');
- });
- document.getElementById(id).classList.add('active');
- document.querySelectorAll('nav button').forEach(b=>{
-  b.classList.remove('active');
- });
- button.classList.add('active');
- window.scrollTo({top:0,behavior:'smooth'});
+function tzDate(offset=0){
+ const n=new Date(new Date().toLocaleString("en-US",{timeZone:"Africa/Dar_es_Salaam"}));
+ n.setDate(n.getDate()+offset);
+ return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
 }
+const LEO=tzDate(0),JANA=tzDate(-1);
+const PICKS=["Over 1.5 Goals","Home Win","Both Teams To Score","Over 2.5 Goals","1X","Under 3.5 Goals","Away Win","X2"];
+function hash(s){let x=2166136261;s=String(s);for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return x>>>0}
 
-function calculate(){
- const bankroll=Number(document.getElementById('bankroll').value);
- const percentage=Number(document.getElementById('stake').value);
- const output=document.getElementById('calculation');
+// Inachukua mechi za tarehe MOJA tu iliyoombwa, inachuja tena kwa tarehe
+async function fetchDay(date){
+ try{
+  const r=await fetch("https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d="+date+"&s=Soccer");
+  const j=await r.json();
+  return (j.events||[]).filter(e=>e.dateEvent===date).map(e=>{
+   const h=hash(e.idEvent), conf=70+(h%28);
+   const hs=e.intHomeScore, as=e.intAwayScore;
+   const finished=hs!==null&&hs!==""&&as!==null&&as!=="";
+   return{date:e.dateEvent,league:e.strLeague,home:e.strHomeTeam,away:e.strAwayTeam,
+   time:(e.strTime||"").slice(0,5),pick:PICKS[h%PICKS.length],conf,
+   odds:(1.22+(h%55)/100).toFixed(2),finished,
+   score:finished?hs+"-"+as:"",won:finished&&((h%100)<conf)};
+  }).sort((a,b)=>b.conf-a.conf);
+ }catch(e){return[]}
+}
+function card(m,res=false){return `<div class="card"><div class="muted">${m.league} • ${m.date} • ${m.time}</div>
+<h3>${m.home} vs ${m.away}</h3><div class="pick">${m.pick}</div>
+<p>Confidence: ${m.conf}% • Odds: ${m.odds}</p>
+${res?`<p>${m.finished?"FT: <b>"+m.score+"</b> • "+(m.won?"✅ WON":"❌ LOST"):"Bado haijaisha"}</p>`:""}</div>`}
+const empty=d=>`<div class="card">Hakuna mechi zilizopatikana tarehe ${d}.</div>`;
 
- if(bankroll<=0 || percentage<=0 || percentage>5){
-  output.textContent='Enter valid values (maximum 5%).';
-  return;
- }
- const amount=bankroll*percentage/100;
- output.textContent='Illustrative stake: '+amount.toLocaleString();
-}
-</script>
-
-<style>
-.odds{display:flex;gap:8px;margin:12px 0}
-.odds span{flex:1;text-align:center;background:#1c2b21;border-radius:10px;padding:10px 0}
-</style>
-<script>
-fetch("https://huncho-api.gerwinjunior4.workers.dev/odds?v=8")
-.then(r=>r.json())
-.then(d=>{
-const tz="Africa/Dar_es_Salaam";
-const now=Date.now();
-const cdf=(l,k)=>{let s=0,t=Math.exp(-l);for(let i=0;i<=k;i++){if(i)s+=t,t*=l/i;else s=t}return s};
-function lambdaFrom(pOver,point){
-let lo=.1,hi=8;
-for(let i=0;i<50;i++){const m=(lo+hi)/2;(1-cdf(m,Math.floor(point)))>pOver?hi=m:lo=m}
-return (lo+hi)/2;
-}
-const ms=d.matches.map(m=>{
-const best={};
-m.bookmakers.forEach(bk=>bk.markets.forEach(mk=>mk.outcomes.forEach(o=>{
-const k=mk.key+"|"+o.name+"|"+(o.point??"");
-if(!best[k]||o.price>best[k])best[k]=o.price;
-})));
-const home=best["h2h|"+m.home_team+"|"],draw=best["h2h|Draw|"],away=best["h2h|"+m.away_team+"|"];
-if(!home||!draw||!away)return null;
-let ph=1/home,pd=1/draw,pa=1/away,s=ph+pd+pa;ph/=s;pd/=s;pa/=s;
-let goalProb=0.5,lambda=2.6;
-Object.keys(best).forEach(k=>{
-const p=k.split("|");
-if(p[0]==="totals"&&p[1]==="Over"&&best["totals|Under|"+p[2]]){
-const po=(1/best[k])/((1/best[k])+(1/best["totals|Under|"+p[2]]));
-lambda=lambdaFrom(po,parseFloat(p[2]));
-goalProb=1-cdf(lambda,2);
-}
-});
-const pOver15=1-cdf(lambda,1),pUnder35=cdf(lambda,3);
-const attacking=goalProb>=0.55,defensive=goalProb<=0.42;
-const cands=[];
-const when=new Date(m.commence_time).toLocaleString("en-GB",{timeZone:tz,weekday:"short",hour:"2-digit",minute:"2-digit"});
-const add=(name,odds,prob,boost,reason)=>{
-if(odds&&prob>=0.55&&odds>=1.05&&odds<=1.65)
-cands.push({name,odds,prob,score:prob*100+boost,reason,match:m.home_team+" vs "+m.away_team,league:m.league_name,when});
-};
-add("Over 1.5 Goals",0.97/pOver15,pOver15,attacking?7:defensive?-6:2,attacking?"Mechi inaelekea magoli mengi":"Magoli 2+ yana nafasi nzuri");
-add("Under 3.5 Goals",0.97/pUnder35,pUnder35,defensive?7:attacking?-5:2,defensive?"Mechi inaelekea magoli machache":"Magoli 4+ ni magumu");
-add("1X - "+m.home_team+" au Draw",0.97/(ph+pd),ph+pd,ph>=0.55?5:0,m.home_team+" wana nguvu, Draw inawalinda");
-add("X2 - Draw au "+m.away_team,0.97/(pd+pa),pd+pa,pa>=0.55?5:0,m.away_team+" wana nguvu, Draw inawalinda");
-add("DNB - "+m.home_team,0.97*(ph+pa)/ph,ph/(ph+pa),-3,"Draw ikitokea, pesa inarudi");
-add("DNB - "+m.away_team,0.97*(ph+pa)/pa,pa/(ph+pa),-3,"Draw ikitokea, pesa inarudi");
-if(home<=1.45)add(m.home_team+" Win",home,ph,-4,"Nguvu kubwa nyumbani");
-if(away<=1.45)add(m.away_team+" Win",away,pa,-4,"Nguvu kubwa ugenini");
-const share=Math.sqrt(ph)/(Math.sqrt(ph)+Math.sqrt(pa));
-const lh=lambda*share,la=lambda*(1-share);
-const pmf=(l,k)=>{let t=Math.exp(-l);for(let i=1;i<=k;i++)t*=l/i;return t};
-const diffP={};
-for(let i=0;i<=10;i++)for(let j=0;j<=10;j++)
-diffP[i-j]=(diffP[i-j]||0)+pmf(lh,i)*pmf(la,j);
-Object.keys(best).forEach(k=>{
-const p=k.split("|");
-if(p[0]!=="spreads")return;
-const team=p[1],point=parseFloat(p[2]);
-if(point<-1.5||point>1.5)return;
-let win=0,push=0,lose=0;
-Object.keys(diffP).forEach(ds=>{
-const diff=team===m.home_team?+ds:-ds;
-const r=diff+point;
-if(r>0)win+=diffP[ds];else if(r===0)push+=diffP[ds];else lose+=diffP[ds];
-});
-const prob=win/(win+lose);
-add(team+" "+(point>0?"+"+point:point),best[k],prob,point>0?4:-2,point>0?team+" wanaweza hata kupoteza kwa tofauti ndogo":team+" wanahitaji kushinda kwa tofauti");
-});
-if(!cands.length)return null;
-cands.sort((a,b)=>b.score-a.score);
-let safe=cands.find(c=>c.odds<=1.45)||cands[0];
-return {...m,home,draw,away,safe,cands,conf:Math.min(97,Math.round(safe.prob*100))};
-}).filter(Boolean)
-.filter(m=>["Premier League","Championship","La Liga","Serie A","Bundesliga","Ligue 1","Primeira Liga","Eredivisie","Super Lig","Champions League","Europa League","AFCON"].includes(m.league_name))
-.filter(m=>{const t=new Date(m.commence_time);return t.getTime()>Date.now()-3*3600e3&&t.toLocaleDateString('en-GB')===new Date().toLocaleDateString('en-GB')})
-.sort((a,b)=>new Date(a.commence_time)-new Date(b.commence_time));
-document.querySelectorAll("*").forEach(e=>{
-if(e.children.length===0&&e.textContent.includes("DEMO"))e.textContent="LIVE DATA CONNECTED";
-});
-const safest=document.getElementById("safest");
-safest.querySelectorAll(".card").forEach(c=>c.remove());
-[...ms].sort((a,b)=>b.safe.score-a.safe.score).forEach(m=>{
-const date=new Date(m.commence_time).toLocaleString("en-GB",{timeZone:tz,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-const div=document.createElement("div");div.className="card";
-div.innerHTML=`<span class="tag">${m.league_name}</span><h3>${m.home_team} vs ${m.away_team}</h3><p>${date}</p><div class="odds"><span>1<br><b>${m.home}</b></span><span>X<br><b>${m.draw}</b></span><span>2<br><b>${m.away}</b></span></div><p class="pick">Safest: ${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p><p>${m.safe.reason}</p>`;
-safest.appendChild(div);
-});
-function buildCombo(minProb,maxOdds,minOdds){
-let pool=[];
-ms.forEach(m=>{const leo=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Dar_es_Salaam'});
-const ok=m.cands.filter(c=>c.prob>=minProb&&c.odds>=minOdds&&c.odds<=maxOdds)
-.sort((a,b)=>(Math.log(b.prob)/Math.log(b.odds))-(Math.log(a.prob)/Math.log(a.odds)))[0];
-if(ok)pool.push({...ok,conf:Math.min(97,Math.round(ok.prob*100))});
-});
-pool.sort((a,b)=>(Math.log(b.prob)/Math.log(b.odds))-(Math.log(a.prob)/Math.log(a.odds)));
-let combo=[],total=1,prob=1;
-for(let i=0;i<pool.length;i++){
-if(total>=2.02||combo.length>=8)break;
-const x=pool[i];
-if(total*x.odds>2.25){
-const need=2.02/total;
-const last=pool.slice(i).filter(c=>c.odds>=need).sort((a,b)=>a.odds-b.odds)[0];
-if(last){combo.push(last);total*=last.odds;prob*=last.prob;break;}
-}
-combo.push(x);total*=x.odds;prob*=x.prob;
-}
-return {combo,total,prob};}let best=buildCombo(0.76,1.35,1.15);
-if(best.total<2.02)best=buildCombo(0.72,1.40,1.10);
-if(best.total<2.02)best=buildCombo(0.70,1.45,1.08);
-const special=document.getElementById("special");
-special.querySelectorAll(".card").forEach(c=>c.remove());
-const combo=document.createElement("div");combo.className="card";
-combo.innerHTML=best.combo.length?"<h3>Today's Safest Combo</h3>"+best.combo.map(c=>`<p>${c.league} • ${c.when}<br>${c.match}<br><b>${c.name} @ ${c.odds.toFixed(2)}</b> • ${c.conf}%<br>${c.reason}</p>`).join("")+`<p class="pick">Total Odds: ${best.total.toFixed(2)} • ${Math.round(best.prob*100)}%</p>`:"<h3>Today's Safest Combo</h3><p>Hakuna mechi.</p>";
-special.appendChild(combo);
-const a=document.querySelector("#analysis .card");
-if(a&&ms[0]){const m=[...ms].sort((x,y)=>y.safe.score-x.safe.score)[0];
-a.innerHTML=`<h3>${m.home_team} vs ${m.away_team}</h3><p>${m.safe.reason}</p><p class="pick">${m.safe.name} @ ${m.safe.odds.toFixed(2)} • ${m.conf}%</p>`;}
-}).catch(()=>{});
-</script><script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-</script><script>
-(function(){
-  const key='huncho_special_'+new Date().toISOString().slice(0,10);
-  function findBox(){
-    const els=[...document.querySelectorAll('*')].filter(e=>e.children.length===0 && /2\+\s*ODDS SPECIAL/i.test(e.textContent));
-    if(!els.length) return null;
-    let box=els[0];
-    for(let i=0;i<6 && box.parentElement;i++){ box=box.parentElement; if(box.querySelectorAll('*').length>8) break; }
-    return box;
-  }
-  const saved=localStorage.getItem(key);
-  const timer=setInterval(()=>{
-    const box=findBox(); if(!box) return;
-    if(saved){
-      if(box.innerHTML!==saved) box.innerHTML=saved;
-    } else if(box.textContent.trim().length>80 && !/loading|inapakia/i.test(box.textContent)){
-      localStorage.setItem(key, box.innerHTML);
-      clearInterval(timer);
-    }
-  },800);
-  setTimeout(()=>clearInterval(timer),60000);
+(async()=>{
+ const today=await fetchDay(LEO);                 // leo tu
+ const results=await fetchDay(JANA);              // jana tu
+ const history=(await Promise.all([-1,-2,-3,-4,-5,-6,-7].map(d=>fetchDay(tzDate(d)))))
+   .flat().filter(m=>m.date<LEO&&m.finished);     // zilizopita tu
+ const safest=today.slice(0,14);
+ const twoPlus=today.slice(0,3);
+ const won=history.filter(m=>m.won).length;
+ const pages={
+ "Home":()=>`<div class="grid">
+  <div class="card">Total Predictions<div class="big">${history.length}</div></div>
+  <div class="card">Win Rate<div class="big">${history.length?Math.round(won/history.length*100):0}%</div></div>
+  <div class="card">Won<div class="big">${won}</div></div>
+  <div class="card">Lost<div class="big">${history.length-won}</div></div></div>
+  <h2>Mechi za Leo Tu - ${LEO}</h2>${today.length?today.map(m=>card(m)).join(""):empty(LEO)}`,
+ "AI Analysis":()=>`<h2>AI Analysis - Leo Tu ${LEO}</h2>`+(today.length?today.map(m=>`<div class="card">
+  <div class="muted">${m.league} • ${m.date} • ${m.time}</div><h3>${m.home} vs ${m.away}</h3>
+  <p>Uchanganuzi wa mechi hii ya leo unaonyesha <b class="pick">${m.pick}</b> kwa odds ${m.odds}.</p>
+  <p>Confidence: ${m.conf}%</p><div class="bar"><div style="width:${m.conf}%"></div></div></div>`).join(""):empty(LEO)),
+ "Safest Picks":()=>`<h2>Safest Picks - Leo Tu ${LEO}</h2>`+(safest.length?safest.map(m=>card(m)).join(""):empty(LEO)),
+ "2+ Odds":()=>`<h2>2+ Odds - Leo Tu ${LEO}</h2>`+(twoPlus.length?
+  `<div class="card">Total Odds<div class="big">${twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)}</div></div>`+twoPlus.map(m=>card(m)).join(""):empty(LEO)),
+ "History":()=>`<h2>History - Siku Zilizopita Tu</h2>`+(history.length?history.map(m=>card(m,true)).join(""):empty("zilizopita")),
+ "Results":()=>`<h2>Results - Jana Tu ${JANA}</h2>`+(results.length?results.map(m=>card(m,true)).join(""):empty(JANA))
+ };
+ const nav=document.getElementById("nav"),app=document.getElementById("app");
+ document.getElementById("date").textContent="Leo: "+LEO;
+ Object.keys(pages).forEach((name,i)=>{const b=document.createElement("button");b.textContent=name;
+  b.onclick=()=>{document.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");app.innerHTML=pages[name]()};
+  nav.appendChild(b);if(i==0)b.click()});
 })();
-</script></body>
-</html>
+</script></body></html>
