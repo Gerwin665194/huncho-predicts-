@@ -44,7 +44,7 @@ function parts(d){const p={};new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"
 function tzDate(off=0){const n=new Date(new Date().toLocaleString("en-US",{timeZone:TZ}));n.setDate(n.getDate()+off);return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
 function prevDay(date){const d=new Date(date+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)}
 const LEO=tzDate(0);
-const LEAGUES=[["eng.1","Premier League",2.9],["esp.1","La Liga",2.6],["ita.1","Serie A",2.6],["ger.1","Bundesliga",3.2],["fra.1","Ligue 1",2.7],["ned.1","Eredivisie",3.3],["por.1","Primeira Liga",2.6],["eng.2","Championship",2.5],["uefa.champions","Champions League",3.0],["uefa.europa","Europa League",2.8],["sco.1","Scottish Premiership",2.8],["tur.1","Super Lig",2.8],["usa.1","MLS",3.0],["bra.1","Brasileirao",2.4],["mex.1","Liga MX",2.7],["rsa.1","South Africa Premiership",2.2]];
+const LEAGUES=[["eng.1","Premier League",2.9],["esp.1","La Liga",2.6],["ita.1","Serie A",2.6],["ger.1","Bundesliga",3.2],["fra.1","Ligue 1",2.7],["ned.1","Eredivisie",3.3],["por.1","Primeira Liga",2.6],["eng.2","Championship",2.5],["uefa.champions","Champions League",3.0],["uefa.europa","Europa League",2.8],["sco.1","Scottish Premiership",2.8],["tur.1","Super Lig",2.8],["usa.1","MLS",3.0],["bra.1","Brasileirao",2.4],["mex.1","Liga MX",2.7],["bel.1","Belgium Pro League",2.8],["aut.1","Austria Bundesliga",3.0],["sui.1","Swiss Super League",2.9],["den.1","Denmark Superliga",2.8],["nor.1","Norway Eliteserien",3.1],["swe.1","Sweden Allsvenskan",2.8],["pol.1","Poland Ekstraklasa",2.7],["cze.1","Czech First League",2.7],["gre.1","Greece Super League",2.4],["arg.1","Argentina Primera",2.3],["col.1","Colombia Primera A",2.3],["chi.1","Chile Primera",2.7],["jpn.1","Japan J1 League",2.7],["kor.1","South Korea K League",2.6],["aus.1","Australia A-League",3.0],["irl.1","Ireland Premier",2.6],["fin.1","Finland Veikkausliiga",2.7],["ukr.1","Ukraine Premier",2.5],["rou.1","Romania Liga I",2.5],["hun.1","Hungary NB I",2.8],["svk.1","Slovakia Super Liga",2.7],["isr.1","Israel Premier",2.6],["egy.1","Egypt Premier",2.2],["rsa.1","South Africa Premiership",2.2]];
 function scoreVal(s){return Number(s&&typeof s==="object"?s.value:s)||0}
 function didWin(pick,hs,as,home,away){
  if(pick==="Over 1.5 Goals")return hs+as>=2;
@@ -213,14 +213,13 @@ function consensusScore(opt,shares){
  return null;
 }
 function buildTwoPlus(pool,cons){
- const tiers=[[75,0.72],[72,0.68],[70,0.65],[65,0.60]];
+ const tiers=[[75,0.72],[72,0.68],[70,0.65],[65,0.60],[60,0.55]];
  for(const [minConf,minP] of tiers){
   const candidates=[];
   pool.filter(m=>!m.finished&&!m.live).forEach(m=>{
    const shares=consensusFor(m,cons);
-   // Linganisha markets zote, rekebisha yenye mashaka kwa kuchagua salama zaidi
    const opts=m.options
-    .filter(o=>o.conf>=minConf&&o.p>=minP&&Number(o.odds)>=1.10)
+    .filter(o=>o.conf>=minConf&&o.p>=minP&&Number(o.odds)>=1.08)
     .map(o=>{
      const cs=consensusScore(o,shares);
      return{...o,consensus:cs===null?null:Math.round(cs),
@@ -232,17 +231,18 @@ function buildTwoPlus(pool,cons){
     const o=opts[0];
     candidates.push({...m,pick:o.pick,type:o.type,side:o.side||"",p:o.p,conf:o.conf,
      odds:o.odds,reason:o.reason,consensus:o.consensus,finalScore:o.finalScore,
-     source:o.agrees?"Stats + Consensus":"AI yetu"});
+     fromConsensus:!!o.agrees,source:o.agrees?"Consensus + Stats":"AI yetu"});
    }
   });
-  candidates.sort((a,b)=>b.finalScore-a.finalScore);
+  // Mechi za consensus kwanza, kisha AI yetu kujaza hadi 6
+  candidates.sort((a,b)=>(b.fromConsensus-a.fromConsensus)||(b.finalScore-a.finalScore));
   const slip=[];let total=1;
   for(const m of candidates){
-   if(slip.length>=8)break;
+   if(slip.length>=10)break;
    slip.push(m);total*=Number(m.odds);
-   if(total>=2.10&&slip.length>=3)break;
+   if(slip.length>=6&&total>=2.10)break;
   }
-  if(total>=2.10&&slip.length>=3)return slip;
+  if(slip.length>=6&&total>=2.10)return slip;
  }
  return[];
 }
@@ -289,13 +289,13 @@ const pages={
   +tile("🛡️","Safest Picks","Auto","Filtered picks ("+safest.length+")","Safest")
   +tile("🧠","AI Analysis","Auto","Match analysis","Analysis")
   +tile("🕘","Prediction History","Track","Past results","History")
-  +tile("🎯","2+ Odds Special",twoPlus.length?twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2):"Auto","Mkeka wa 2.10+ ("+twoPlus.length+")","TwoPlus")
+  +tile("🎯","2+ Odds Special",twoPlus.length?twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2):"Auto","Mkeka wa mechi 6+ ("+twoPlus.length+")","TwoPlus")
   +tile("🎁","Bonus","Auto","Handicap, Team Over 0.5, Under 4.5 ("+bonus.length+")","Bonus")
   +'</div><div class="wide"><h3>Risk Control</h3><p>Kuzuia kuonyesha predictions zenye ushahidi mdogo na kufuatilia makosa ya mfumo.</p></div>',
  "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
  "Analysis":()=>"<h2>AI Predictions</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna uchambuzi leo.</div>'),
  "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(pickCard).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Markets zote zimelinganishwa na consensus, zenye mashaka zimerekebishwa. Consensus ikikosa, AI yetu pekee.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo.</div>'),
+ "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+", consensus kwanza, option zenye mashaka zimerekebishwa baada ya deep analysis.</p></div>"+twoPlus.map(pickCard).join(""):'<div class="card">Hakuna mechi za kutosha leo.</div>'),
  "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Handicap, Team Over 0.5 na Under 4.5, confidence zaidi ya 75% tu.</p>"+(bonus.length?bonus.map(bonusCard).join(""):'<div class="card">Hakuna mechi zenye confidence zaidi ya 75% leo.</div>'),
  "History":()=>{const list=[...history].sort((a,b)=>b.date.localeCompare(a.date));
    return "<h2>Prediction History - Kuanzia Leo</h2>"+(list.length?list.map(historyCard).join(""):'<div class="card">History inaanza na mechi za leo.</div>')}
@@ -334,9 +334,9 @@ async function refreshLive(){
 (async()=>{
  today=await fetchDay(LEO);
  if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- const frozen=loadJSON("huncho-safest-v21-"+LEO,null);
- const frozenBonus=loadJSON("huncho-bonus-v21-"+LEO,null);
- const frozenTwo=loadJSON("huncho-twoplus-v21-"+LEO,null);
+ const frozen=loadJSON("huncho-safest-v22-"+LEO,null);
+ const frozenBonus=loadJSON("huncho-bonus-v22-"+LEO,null);
+ const frozenTwo=loadJSON("huncho-twoplus-v22-"+LEO,null);
  if(frozen&&frozen.length&&frozenTwo&&frozenTwo.length){
   const upd=f=>{const t=today.find(x=>x.id===f.id);
    return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
@@ -344,10 +344,13 @@ async function refreshLive(){
   bonus=(frozenBonus||[]).map(upd);
   twoPlus=frozenTwo.map(upd);
  }else{
-  const candidates=today.filter(m=>!m.finished&&m.league!=="South Africa Premiership").slice(0,48);
+  const cons=await fetchConsensus();
+  // Mechi za consensus zichambuliwe kwanza, hata kama si za Safest
+  const ordered=[...today].sort((a,b)=>(consensusFor(b,cons)?1:0)-(consensusFor(a,cons)?1:0));
+  const candidates=ordered.filter(m=>!m.finished&&m.league!=="South Africa Premiership").slice(0,90);
   const analyzed=[];
-  for(let i=0;i<candidates.length;i+=6){
-   const batch=await Promise.all(candidates.slice(i,i+6).map(analyze));
+  for(let i=0;i<candidates.length;i+=8){
+   const batch=await Promise.all(candidates.slice(i,i+8).map(analyze));
    analyzed.push(...batch.filter(Boolean));
   }
   analyzed.sort((a,b)=>b.conf-a.conf);
@@ -372,11 +375,10 @@ async function refreshLive(){
     if(next){used.add(next.id);bonus.push(next);added=true;if(bonus.length>=12)break}
    }
   }
-  const cons=await fetchConsensus();
   twoPlus=buildTwoPlus(analyzed,cons);
-  if(safest.length)saveJSON("huncho-safest-v21-"+LEO,safest);
-  if(bonus.length)saveJSON("huncho-bonus-v21-"+LEO,bonus);
-  if(twoPlus.length)saveJSON("huncho-twoplus-v21-"+LEO,twoPlus);
+  if(safest.length)saveJSON("huncho-safest-v22-"+LEO,safest);
+  if(bonus.length)saveJSON("huncho-bonus-v22-"+LEO,bonus);
+  if(twoPlus.length)saveJSON("huncho-twoplus-v22-"+LEO,twoPlus);
  }
  recordPicks(safest);
  await updateHistory();
