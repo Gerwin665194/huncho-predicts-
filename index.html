@@ -1,797 +1,212 @@
+
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8">
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110d">
 <title>HUNCHO PREDICTS</title>
 <style>
+:root{--bg:#07110d;--panel:#101d17;--panel2:#15251d;--green:#22d477;--muted:#91a79a;--line:#20372a;--white:#f2fff7;--red:#ff6868;--gold:#ffc65b}
 *{box-sizing:border-box}
-html,body{overflow-x:hidden}
-body{margin:0;font-family:'Segoe UI',Arial,sans-serif;color:#eef2ff;
- background:linear-gradient(160deg,#0b1026 0%,#101a3a 45%,#0a1f2e 100%);min-height:100vh}
-.wrap{max-width:520px;margin:0 auto;padding:20px 14px 34px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-h1{margin:0;font-size:26px;letter-spacing:.5px;
- background:linear-gradient(90deg,#00e5a0,#00b4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.badge{background:rgba(0,229,160,.15);color:#00e5a0;border:1px solid rgba(0,229,160,.4);
- border-radius:20px;padding:6px 12px;font-size:12px;white-space:nowrap}
-.sub{color:#9aa7c7;margin:8px 0 14px;font-size:14px}
-.searchbox{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);
- border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 14px;margin-bottom:10px}
-.searchbox input[type=text]{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:16px;min-width:0}
-.searchbox input::placeholder{color:#9aa7c7}
-.datebox{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-.datebox label{color:#9aa7c7;font-size:14px}
-.datebox input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
- border-radius:12px;padding:10px 12px;color:#fff;font-size:15px;color-scheme:dark}
-.livefab{position:relative;margin-left:auto;width:46px;height:46px;flex:none;border-radius:50%;
- border:2px solid rgba(255,255,255,.35);background:radial-gradient(circle at 35% 30%,#ff6b6b,#d90429);
- color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
- box-shadow:0 6px 16px rgba(217,4,41,.45);font-weight:800;font-size:8px;letter-spacing:.5px;padding:0}
-.livefab .dot{width:8px;height:8px;border-radius:50%;background:#fff;margin-bottom:2px;
- box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:pulse 1.4s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
-.livefab .count{position:absolute;top:-5px;right:-5px;background:#fff;color:#d90429;
- min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;
- font-size:11px;padding:0 5px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
-.livefab.off{background:radial-gradient(circle at 35% 30%,#64748b,#334155);box-shadow:0 6px 16px rgba(0,0,0,.4)}
-.livefab.off .dot{animation:none;background:#cbd5e1}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{border-radius:20px;padding:18px;min-height:150px;cursor:pointer;color:#fff;
- box-shadow:0 8px 20px rgba(0,0,0,.35)}
-.tile .icon{font-size:28px}
-.tile h3{margin:12px 0 8px;font-size:19px;line-height:1.25}
-.tile .big{font-size:30px;font-weight:800;margin:6px 0}
-.tile p{color:rgba(255,255,255,.85);margin:4px 0 0;font-size:14px}
-.t-matches{background:linear-gradient(135deg,#2563eb,#06b6d4)}
-.t-safest{background:linear-gradient(135deg,#059669,#34d399)}
-.t-history{background:linear-gradient(135deg,#475569,#94a3b8)}
-.t-twoplus{background:linear-gradient(135deg,#dc2626,#f97316)}
-.t-bonus{background:linear-gradient(135deg,#db2777,#f59e0b)}
-.t-standings{background:linear-gradient(135deg,#0891b2,#22d3ee)}
-.wide{background:linear-gradient(135deg,rgba(124,58,237,.35),rgba(219,39,119,.25));
- border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:18px;margin-top:12px;cursor:pointer}
-.wide h3{margin:0 0 8px}.wide p{color:#cbd5e1;line-height:1.5;margin:0}
-.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
- border-radius:20px;padding:18px;margin:12px 0}
-.big2{font-size:30px;color:#00e5a0;font-weight:800}
-.pick{color:#00e5a0;font-weight:bold}.muted{color:#9aa7c7;font-size:13px}
-.live{color:#ff5c5c;font-weight:bold}
-.bar{background:rgba(255,255,255,.12);height:8px;border-radius:9px;flex:1}
-.bar div{background:linear-gradient(90deg,#00e5a0,#00b4ff);height:8px;border-radius:9px}
-.back{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.15);
- border-radius:12px;padding:10px 16px;margin-bottom:6px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.conf{background:rgba(0,229,160,.18);color:#00e5a0;border-radius:20px;padding:5px 12px;font-size:13px;font-weight:bold}
-.teams{display:flex;justify-content:space-between;align-items:center;margin:16px 0;font-size:18px;font-weight:600}
-.vs{color:#9aa7c7;font-size:14px}
-.btn{width:100%;background:linear-gradient(90deg,#00c853,#00b4ff);color:#fff;border:0;
- border-radius:14px;padding:14px;font-size:16px;font-weight:bold;cursor:pointer}
-.wabtn{width:100%;background:#25d366;color:#063;border:0;border-radius:14px;
- padding:14px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:12px}
-.logo{width:72px;height:72px;object-fit:contain}
-.smalllogo{width:38px;height:38px;object-fit:contain;vertical-align:middle}
-.detailhead{text-align:center;padding:10px 0 4px}
-.detailteams{display:flex;justify-content:space-between;align-items:flex-start;text-align:center}
-.detailteams div{width:32%}
-.prow{display:flex;align-items:center;gap:12px;margin:14px 0}
-.prow span:first-child{width:86px}.prow b{width:44px;text-align:right}
-h2{margin:14px 0 6px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.chip{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.15);
- border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer}
-.chip.active{background:#7c3aed;font-weight:bold;border:0}
-.shead,.srow{display:grid;grid-template-columns:28px 1fr 30px 30px 30px 30px 38px 38px;
- align-items:center;gap:2px;padding:10px 6px;font-size:14px;text-align:center}
-.shead{color:#9aa7c7;font-size:12px}
-.srow{border-top:1px solid rgba(255,255,255,.08)}
-.srow .team{text-align:left;font-weight:600;display:flex;align-items:center;gap:7px;min-width:0}
-.srow .team span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.srow img{width:22px;height:22px;object-fit:contain;flex:none}
-.srow.ucl{border-left:3px solid #00e5a0}
-.srow.rel{border-left:3px solid #ff5c5c}
-.pts{font-weight:800;color:#00e5a0}
-.source{background:rgba(0,180,255,.18);color:#38bdf8;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:bold}
-.livelist{background:rgba(255,255,255,.06);border:1px solid rgba(255,92,92,.25);
- border-radius:20px;padding:6px 14px;margin:12px 0}
-.liverow{padding:14px 0;border-top:1px solid rgba(255,255,255,.08)}
-.liverow:first-child{border-top:0}
-.livetop{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:8px}
-.livemain{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;gap:8px}
-.liveteam{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-width:0}
-.liveteam span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.liveteam.right{justify-content:flex-end;text-align:right}
-.liveteam img{width:26px;height:26px;object-fit:contain;flex:none}
-.livescore{font-size:22px;font-weight:800;text-align:center;background:rgba(255,92,92,.15);
- border-radius:12px;padding:6px 0}
-.livepick{margin-top:10px;font-size:13px}
-.livestats{margin-top:12px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);
- border-radius:14px;padding:12px 14px}
-.possrow{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;margin-bottom:10px}
-.possrow b{font-size:15px}
-.possrow b:last-child{text-align:right;color:#38bdf8}
-.possrow b:first-child{color:#00e5a0}
-.posslabel{text-align:center;color:#9aa7c7;font-size:12px;margin-bottom:6px}
-.possbar{display:flex;height:8px;border-radius:9px;overflow:hidden;background:rgba(56,189,248,.35)}
-.possbar div{background:linear-gradient(90deg,#00e5a0,#00c853);height:8px;border-radius:9px 0 0 9px}
-.statline{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;
- padding:7px 0;border-top:1px solid rgba(255,255,255,.06);font-size:14px}
-.statline span{text-align:center;color:#9aa7c7;font-size:13px}
-.statline b:last-child{text-align:right}
-.statline .win{color:#00e5a0}
-.dayhead{display:flex;justify-content:space-between;align-items:center;gap:10px;
- background:rgba(0,180,255,.12);border:1px solid rgba(0,180,255,.25);
- border-radius:16px;padding:12px 14px;margin:18px 0 4px}
-.dayhead b{font-size:16px}
-.statrow{display:grid;grid-template-columns:30px 1fr 64px;align-items:center;gap:8px;
- padding:11px 4px;border-top:1px solid rgba(255,255,255,.08)}
-.statrow:first-child{border-top:0}
-.statteam{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}
-.statteam span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.statteam img{width:26px;height:26px;object-fit:contain;flex:none}
-.statval{font-weight:800;color:#00e5a0;text-align:right;font-size:17px}
-</style></head><body>
+body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,sans-serif}
+header{padding:18px 16px;background:#0b1811;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:900;font-size:21px;letter-spacing:1px}.brand span{color:var(--green)}
+.sub{font-size:11px;color:var(--muted);margin-top:5px}
+.wrap{max-width:850px;margin:auto;padding:15px}
+nav{display:flex;gap:8px;overflow:auto;padding:12px 0;scrollbar-width:none}
+nav button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:10px 13px;border-radius:10px;font-weight:bold}
+nav button.active{background:var(--green);color:#04140b;border-color:var(--green)}
+h2{font-size:18px;margin:18px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat,.card,.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}
+.stat strong{display:block;font-size:20px;color:var(--green);margin-bottom:5px}
+.stat small{color:var(--muted)}
+.card{margin:10px 0}
+.matchtop{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}
+.teams{text-align:center;font-size:16px;font-weight:bold;margin:16px 0}
+.vs{color:var(--green);padding:0 7px;font-size:12px}
+.picks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pick{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.pick b{display:block;font-size:13px}.pick small{color:var(--muted)}
+.odd{float:right;color:var(--green);font-weight:bold}
+.tag{display:inline-block;border-radius:6px;padding:5px 8px;font-size:10px;background:#193a29;color:var(--green);font-weight:bold}
+button,.btn{cursor:pointer}
+.action{background:var(--green);border:0;border-radius:9px;padding:11px 14px;font-weight:bold;color:#04140b}
+.secondary{background:var(--panel2);color:var(--white);border:1px solid var(--line);border-radius:9px;padding:10px}
+input,select{width:100%;padding:12px;background:#09150e;color:white;border:1px solid var(--line);border-radius:9px;margin:7px 0}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.empty{text-align:center;padding:35px 12px;color:var(--muted);background:var(--panel);border-radius:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hidden{display:none}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
+@media(min-width:650px){.picks{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">HUNCHO <span>PREDICTS</span></div>
+ <div class="sub">FOOTBALL ANALYSIS • SMART PICKS • RISK MANAGEMENT</div>
+</header>
 <div class="wrap">
-<div class="top"><h1>HUNCHO PREDICTS</h1><span class="badge">Planned system</span></div>
-<p class="sub">Football prediction dashboard • <span id="date"></span></p>
-<div class="searchbox"><span>🔍</span><input id="search" type="text" placeholder="Search" oninput="doSearch()"></div>
-<div class="datebox"><label>📅 Siku:</label><input id="searchDate" type="date" onchange="doSearch()">
-<button id="liveFab" class="livefab off" onclick="showPage('Live')" aria-label="Live matches">
- <span class="dot"></span><span>LIVE</span><span class="count" id="liveCount">0</span>
-</button></div>
-<main id="app">Inachambua mechi za leo...</main>
+ <div class="stats">
+  <div class="stat"><strong id="matchCount">0</strong><small>Matches</small></div>
+  <div class="stat"><strong id="pickCount">0</strong><small>Selections</small></div>
+  <div class="stat"><strong id="status">OFFLINE</strong><small>API status</small></div>
+ </div>
+ <nav id="nav">
+  <button class="active" data-page="home">Home</button>
+  <button data-page="safe">Safest Picks</button>
+  <button data-page="two">2+ Odds</button>
+  <button data-page="bonus">Bonus</button>
+  <button data-page="matches">Matches</button>
+  <button data-page="history">History</button>
+  <button data-page="settings">Settings</button>
+ </nav>
+ <main id="content"></main>
+ <footer>HUNCHO PREDICTS • Predictions are estimates, not guarantees.</footer>
 </div>
 <script>
-const TZ="Africa/Dar_es_Salaam";
-function parts(d){const p={};new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).forEach(x=>p[x.type]=x.value);return p.year+"-"+p.month+"-"+p.day}
-function tzDate(off=0){const n=new Date(new Date().toLocaleString("en-US",{timeZone:TZ}));n.setDate(n.getDate()+off);return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
-function prevDay(date){const d=new Date(date+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)}
-const LEO=tzDate(0);
-const HISTORY_START="2026-12-20";
-const LEAGUES=[["eng.1","Premier League",2.9],["esp.1","La Liga",2.6],["ita.1","Serie A",2.6],["ger.1","Bundesliga",3.2],["fra.1","Ligue 1",2.7],["ned.1","Eredivisie",3.3],["por.1","Primeira Liga",2.6],["eng.2","Championship",2.5],["uefa.champions","Champions League",3.0],["uefa.europa","Europa League",2.8],["sco.1","Scottish Premiership",2.8],["tur.1","Super Lig",2.8],["usa.1","MLS",3.0],["bra.1","Brasileirao",2.4],["mex.1","Liga MX",2.7],["bel.1","Belgium Pro League",2.8],["aut.1","Austria Bundesliga",3.0],["sui.1","Swiss Super League",2.9],["den.1","Denmark Superliga",2.8],["nor.1","Norway Eliteserien",3.1],["swe.1","Sweden Allsvenskan",2.8],["pol.1","Poland Ekstraklasa",2.7],["cze.1","Czech First League",2.7],["gre.1","Greece Super League",2.4],["arg.1","Argentina Primera",2.3],["col.1","Colombia Primera A",2.3],["chi.1","Chile Primera",2.7],["jpn.1","Japan J1 League",2.7],["kor.1","South Korea K League",2.6],["aus.1","Australia A-League",3.0],["irl.1","Ireland Premier",2.6],["fin.1","Finland Veikkausliiga",2.7],["ukr.1","Ukraine Premier",2.5],["rou.1","Romania Liga I",2.5],["hun.1","Hungary NB I",2.8],["svk.1","Slovakia Super Liga",2.7],["isr.1","Israel Premier",2.6],["egy.1","Egypt Premier",2.2],["rsa.1","South Africa Premiership",2.2]];
-const TOP5=[["eng.1","Premier League"],["esp.1","La Liga"],["ita.1","Serie A"],["ger.1","Bundesliga"],["fra.1","Ligue 1"]];
-let standingsCode="eng.1",standingsCache={};
-let teamStatTab="gf";
-function scoreVal(s){return Number(s&&typeof s==="object"?s.value:s)||0}
-function statVal(competitor,names){
- const stats=competitor.statistics||[];
- const s=stats.find(x=>names.includes(x.name));
- if(!s)return null;
- const v=Number(s.displayValue!==undefined?s.displayValue:s.value);
- return isNaN(v)?null:v;
+const $=id=>document.getElementById(id);
+const MARKET_NAMES=["Under 4.5 Goals","Over 1.5 Goals","1X","X2","Multigoals 1–4","Home Team Over 0.5","Away Team Over 0.5","Draw No Bet","1/2"];
+let events=[],allPicks=[],currentPage="home";
+let workerURL=localStorage.getItem("huncho_worker_url")||"";
+let history=JSON.parse(localStorage.getItem("huncho_history")||"[]");
+
+function saveHistory(){localStorage.setItem("huncho_history",JSON.stringify(history))}
+function odds(outcomes,name){let o=outcomes?.find(x=>String(x.name).toLowerCase()===String(name).toLowerCase());return o?Number(o.price):null}
+function markets(event){
+ let list=[];
+ (event.bookmakers||[]).forEach(b=>(b.markets||[]).forEach(m=>list.push(m)));
+ return list;
 }
-function liveStatsOf(c){
- return{
-  possession:statVal(c,["possessionPct","possession"]),
-  shots:statVal(c,["totalShots","shots"]),
-  onTarget:statVal(c,["shotsOnTarget"]),
-  corners:statVal(c,["wonCorners","corners","cornerKicks"]),
-  fouls:statVal(c,["foulsCommitted","fouls"])
- };
+function findMarket(e,key,point){
+ return markets(e).find(m=>m.key===key&&(point===undefined||Number(m.outcomes?.[0]?.point)===Number(point)));
 }
-function didWin(pick,hs,as,home,away){
- if(pick==="Over 1.5 Goals")return hs+as>=2;
- if(pick==="1/2 (Home or Away)")return hs!==as;
- if(pick==="1X")return hs>=as;
- if(pick==="2X")return as>=hs;
- if(pick==="Under 4.5 Goals")return hs+as<=4;
- if(pick==="Multigoals 1-4")return hs+as>=1&&hs+as<=4;
- if(pick===home+" Over 0.5 Goals")return hs>=1;
- if(pick===away+" Over 0.5 Goals")return as>=1;
- if(pick===home+" Handicap (2:0)")return hs+2>as;
- if(pick===away+" Handicap (0:2)")return as+2>hs;
- if(pick===home+" European Handicap (+2)")return hs+2>as;
- if(pick===away+" European Handicap (+2)")return as+2>hs;
- if(pick===home+" European Handicap (-1)")return hs-1>as;
- if(pick===away+" European Handicap (-1)")return as-1>hs;
- if(pick===home+" Draw No Bet")return hs===as?null:hs>as;
- if(pick===away+" Draw No Bet")return hs===as?null:as>hs;
- return false}
-function recordOf(c){const r=(c.records||[])[0];return r?r.summary:""}
-async function fetchLeague(code,name,leagueGoals,date,ymd){
- try{
-  const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+code+"/scoreboard?dates="+ymd);
-  if(!r.ok)return[];
-  const j=await r.json();
-  return (j.events||[]).filter(e=>parts(new Date(e.date))===date).map(e=>{
-   const comp=e.competitions[0],c=comp.competitors,home=c.find(x=>x.homeAway==="home"),away=c.find(x=>x.homeAway==="away");
-   const st=e.status.type,fin=st.completed,hs=scoreVal(home.score),as=scoreVal(away.score);
-   return{id:e.id,date,league:name,code,leagueGoals,home:home.team.displayName,away:away.team.displayName,
-    homeId:home.team.id,awayId:away.team.id,homeLogo:home.team.logo||"",awayLogo:away.team.logo||"",
-    homeRecord:recordOf(home),awayRecord:recordOf(away),
-    homeStats:liveStatsOf(home),awayStats:liveStatsOf(away),
-    time:new Date(e.date).toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}),
-    finished:fin,live:st.state==="in",minute:st.shortDetail||st.detail||"",
-    hs,as,score:(fin||st.state==="in")?hs+"-"+as:""};
-  });
- }catch(e){return[]}
+function outcome(m,name){
+ if(!m)return null;
+ let o=m.outcomes?.find(x=>String(x.name).toLowerCase()===String(name).toLowerCase());
+ return o?Number(o.price):null;
 }
-async function fetchDay(date){
- const jobs=[];
- LEAGUES.forEach(([code,name,lg])=>[prevDay(date),date].forEach(d=>jobs.push(fetchLeague(code,name,lg,date,d.replaceAll("-","")))));
- const all=(await Promise.all(jobs)).flat();
- const seen=new Map();all.forEach(m=>seen.set(m.id,m));
- return [...seen.values()].sort((a,b)=>a.time.localeCompare(b.time));
+function probabilityFromOdds(o){return o&&o>1?1/o:0}
+function makePick(e,name,odd,prob,source="Calculated"){
+ if(!odd||odd<=1||!prob)return null;
+ return {event:e,match:e.home_team+" vs "+e.away_team,market:name,odds:odd,prob:Math.min(.97,prob),confidence:Math.round(Math.min(.97,prob)*100),source};
 }
-async function fetchStandings(code){
- if(standingsCache[code])return standingsCache[code];
- const saved=loadJSON("huncho-standings-"+code,null);
- if(saved&&Date.now()-saved.at<6*60*60*1000){
-  standingsCache[code]=saved.rows;return saved.rows;
+function analyse(e){
+ const h=e.home_team,a=e.away_team;
+ const hm=findMarket(e,"h2h");
+ if(!hm)return [];
+ const oh=outcome(hm,h),od=outcome(hm,"Draw"),oa=outcome(hm,a);
+ if(!oh||!od||!oa)return [];
+ const raw=[1/oh,1/od,1/oa],sum=raw.reduce((x,y)=>x+y,0);
+ const ph=raw[0]/sum,pd=raw[1]/sum,pa=raw[2]/sum;
+ let picks=[];
+ const add=(n,o,p,s)=>{let x=makePick(e,n,o,p,s);if(x)picks.push(x)};
+ const totals=markets(e).filter(m=>m.key==="totals");
+ const totalOver=line=>totals.find(m=>m.outcomes?.some(x=>x.name==="Over"&&Number(x.point)===line));
+ const totalUnder=line=>totals.find(m=>m.outcomes?.some(x=>x.name==="Under"&&Number(x.point)===line));
+ const over15=totalOver(1.5),under45=totalUnder(4.5),over05=totalOver(.5);
+ if(under45){let o=outcome(under45,"Under");add("Under 4.5 Goals",o,probabilityFromOdds(o),"Odds API")}
+ if(over15){let o=outcome(over15,"Over");add("Over 1.5 Goals",o,probabilityFromOdds(o),"Odds API")}
+ add("1X",1/(ph+pd),ph+pd);
+ add("X2",1/(pa+pd),pa+pd);
+ add("Draw No Bet",1/(ph/(ph+pa)),ph/(ph+pa));
+ add("1/2",1/(ph+pa),ph+pa);
+ if(over05&&under45){
+  let p=probabilityFromOdds(outcome(over05,"Over"))-probabilityFromOdds(outcome(under45,"Over"));
+  add("Multigoals 1–4",1/Math.max(.05,p),p,"Estimated from totals odds");
  }
- try{
-  const r=await fetch("https://site.api.espn.com/apis/v2/sports/soccer/"+code+"/standings");
-  if(!r.ok)return saved?saved.rows:[];
-  const j=await r.json();
-  const entries=(((j.children||[])[0]||{}).standings||{}).entries||[];
-  const stat=(e,name)=>{const s=(e.stats||[]).find(x=>x.name===name);
-   return s?(s.displayValue!==undefined?s.displayValue:s.value):"-"};
-  const rows=entries.map((e,i)=>({
-   pos:i+1,name:e.team.shortDisplayName||e.team.displayName,
-   logo:(e.team.logos&&e.team.logos[0]&&e.team.logos[0].href)||"",
-   played:stat(e,"gamesPlayed"),won:stat(e,"wins"),drawn:stat(e,"ties"),
-   lost:stat(e,"losses"),gd:stat(e,"pointDifferential"),points:stat(e,"points")
-  })).sort((a,b)=>Number(b.points)-Number(a.points)||Number(b.gd)-Number(a.gd));
-  rows.forEach((row,i)=>row.pos=i+1);
-  standingsCache[code]=rows;
-  saveJSON("huncho-standings-"+code,{at:Date.now(),rows});
-  return rows;
- }catch(e){return saved?saved.rows:[]}
-}
-async function teamStats(code,teamId,before){
- before=before||LEO;
- try{
-  const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+code+"/teams/"+teamId+"/schedule");
-  if(!r.ok)return null;
-  const j=await r.json();
-  const done=(j.events||[]).filter(e=>e.status&&e.status.type.completed&&parts(new Date(e.date))<before).slice(-5);
-  if(done.length<3)return null;
-  let W=0,gf=0,ga=0,pts=0,scored=0,clean=0,btts=0,over15=0,under45=0,close2=0,draws=0,unbeaten=0;
-  let hW=0,hGf=0,hGa=0,aW=0,aGf=0,aGa=0;const form=[];const margins=[];
-  done.forEach((e,i)=>{
-   const w=0.7+0.3*(i/(done.length-1||1));
-   const c=e.competitions[0].competitors,me=c.find(x=>String(x.team.id)===String(teamId)),opp=c.find(x=>String(x.team.id)!==String(teamId));
-   const a=scoreVal(me.score),b=scoreVal(opp.score);
-   W+=w;gf+=a*w;ga+=b*w;margins.push(a-b);
-   if(me.homeAway==="home"){hW+=w;hGf+=a*w;hGa+=b*w}else{aW+=w;aGf+=a*w;aGa+=b*w}
-   if(a>=1)scored+=w;if(b===0)clean+=w;if(a>=1&&b>=1)btts+=w;
-   if(a+b>=2)over15+=w;if(a+b<=4)under45+=w;if(b-a<=1)close2+=w;
-   if(a>b){pts+=3*w;unbeaten+=w;form.push("W")}else if(a===b){pts+=w;draws+=w;unbeaten+=w;form.push("D")}else form.push("L");
-  });
-  const mean=margins.reduce((s,x)=>s+x,0)/margins.length;
-  const variance=margins.reduce((s,x)=>s+(x-mean)*(x-mean),0)/margins.length;
-  return{n:done.length,gf:gf/W,ga:ga/W,ppg:pts/W,form:form.join(" "),
-   scored:scored/W,clean:clean/W,btts:btts/W,over15:over15/W,under45:under45/W,close2:close2/W,
-   draw:draws/W,unbeaten:unbeaten/W,variance,
-   homeGf:hW?hGf/hW:gf/W,homeGa:hW?hGa/hW:ga/W,awayGf:aW?aGf/aW:gf/W,awayGa:aW?aGa/aW:ga/W,
-   w:form.filter(x=>x==="W").length,d:form.filter(x=>x==="D").length};
- }catch(e){return null}
-}
-function recordStats(rec,leagueGoals){
- const p=String(rec||"").split("-").map(Number);
- if(p.length<3||p.some(isNaN))return null;
- const w=p[0],l=p[1],d=p[2],n=w+d+l;if(!n)return null;
- const ppg=(w*3+d)/n,gf=Math.max(0.6,leagueGoals/2+(ppg-1.35)*0.55),ga=Math.max(0.6,leagueGoals/2-(ppg-1.35)*0.45);
- return{n:5,gf,ga,ppg,form:"Rekodi "+rec,scored:0.8,clean:0.3,btts:0.5,over15:0.8,under45:0.9,
-  close2:0.9,draw:d/n,unbeaten:(w+d)/n,variance:1.6,
-  homeGf:gf*1.1,homeGa:ga*0.9,awayGf:gf*0.9,awayGa:ga*1.1,
-  w:Math.round(w/n*5),d:Math.round(d/n*5)};
-}
-function fact(n){let f=1;for(let i=2;i<=n;i++)f*=i;return f}
-function poisPmf(lam,k){return Math.exp(-lam)*Math.pow(lam,k)/fact(k)}
-async function analyze(m,before){
- let [h,a]=await Promise.all([teamStats(m.code,m.homeId,before),teamStats(m.code,m.awayId,before)]);
- if(!h)h=recordStats(m.homeRecord,m.leagueGoals);
- if(!a)a=recordStats(m.awayRecord,m.leagueGoals);
- if(!h||!a)return null;
- const leagueAvg=m.leagueGoals/2;
- const hAtt=((h.homeGf*0.6+h.gf*0.4)/leagueAvg),aDef=((a.awayGa*0.6+a.ga*0.4)/leagueAvg);
- const aAtt=((a.awayGf*0.6+a.gf*0.4)/leagueAvg),hDef=((h.homeGa*0.6+h.ga*0.4)/leagueAvg);
- let lamH=leagueAvg*hAtt*aDef*1.12;
- let lamA=leagueAvg*aAtt*hDef*0.92;
- lamH=Math.max(0.25,Math.min(3.6,lamH));lamA=Math.max(0.2,Math.min(3.2,lamA));
- const P={home:0,draw:0,away:0,over15:0,under45:0,multigoals14:0,homeScore:0,awayScore:0,
-  homeHandicap:0,awayHandicap:0,homeEuroMinus1:0,awayEuroMinus1:0};
- let totalP=0,bestScore="",bestP=0;
- for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){
-  let p=poisPmf(lamH,i)*poisPmf(lamA,j);
-  if(i===j&&i<=1)p*=1.12;
-  totalP+=p;
-  if(i>j)P.home+=p;else if(i===j)P.draw+=p;else P.away+=p;
-  if(i+j>=2)P.over15+=p;if(i+j<=4)P.under45+=p;
-  if(i+j>=1&&i+j<=4)P.multigoals14+=p;
-  if(i>=1)P.homeScore+=p;if(j>=1)P.awayScore+=p;
-  if(i+2>j)P.homeHandicap+=p;if(j+2>i)P.awayHandicap+=p;
-  if(i-1>j)P.homeEuroMinus1+=p;if(j-1>i)P.awayEuroMinus1+=p;
-  if(p>bestP){bestP=p;bestScore=i+"-"+j}
- }
- Object.keys(P).forEach(k=>P[k]/=totalP);
- const prob={home:Math.round(P.home*100),draw:Math.round(P.draw*100)};
- prob.away=100-prob.home-prob.draw;
- const uncertainty=Math.min(8,(5-Math.min(h.n,a.n))*1.2+Math.max(h.variance,a.variance)*1.2);
- const mk=(pick,type,side,p,reason)=>({pick,type,side,p,reason,
-  conf:Math.max(55,Math.min(94,Math.round(p*100-uncertainty))),
-  odds:Math.max(1.03,Math.min(2.50,0.93/Math.max(0.35,Math.min(0.97,p)))).toFixed(2)});
- const options=[
-  mk("Over 1.5 Goals","Over 1.5","",P.over15,"Magoli yanayotarajiwa ni "+(lamH+lamA).toFixed(1)+", "+m.home+" inafunga "+h.gf.toFixed(1)+" na "+m.away+" inafunga "+a.gf.toFixed(1)+" kwa mechi"),
-  mk("1/2 (Home or Away)","1/2","",1-P.draw,"Nafasi ya sare ni "+prob.draw+"% tu kwa jedwali la matokeo"),
-  mk("1X","1X","home",P.home+P.draw,m.home+" nyumbani inafunga "+h.homeGf.toFixed(1)+" na kufungwa "+h.homeGa.toFixed(1)+", form "+h.form),
-  mk("2X","2X","away",P.away+P.draw,m.away+" ugenini inafunga "+a.awayGf.toFixed(1)+" na kufungwa "+a.awayGa.toFixed(1)+", form "+a.form),
-  mk("Under 4.5 Goals","Under 4.5","",P.under45,"Magoli yanayotarajiwa ni "+(lamH+lamA).toFixed(1)+" kwa mechi"),
-  mk("Multigoals 1-4","Multigoals 1-4","",P.multigoals14,"Magoli yanayotarajiwa ni "+(lamH+lamA).toFixed(1)+", mechi inaelekea kuisha na magoli 1 hadi 4"),
-  mk(m.home+" Over 0.5 Goals","Team Over 0.5","home",P.homeScore,m.home+" imefunga kwenye "+Math.round(h.scored*100)+"% ya mechi 5 za mwisho, inatarajiwa kufunga "+lamH.toFixed(1)),
-  mk(m.away+" Over 0.5 Goals","Team Over 0.5","away",P.awayScore,m.away+" imefunga kwenye "+Math.round(a.scored*100)+"% ya mechi 5 za mwisho, inatarajiwa kufunga "+lamA.toFixed(1)),
-  mk(m.home+" Handicap (2:0)","Handicap","home",P.homeHandicap,m.home+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 2:0"),
-  mk(m.away+" Handicap (0:2)","Handicap","away",P.awayHandicap,m.away+" haipotezi kwa tofauti ya magoli 3, inaanza na uongozi wa 0:2"),
-  mk(m.home+" European Handicap (+2)","European Handicap","home",P.homeHandicap,m.home+" inaanza na uongozi wa magoli 2, inashinda ikipoteza kwa goli 1, ikitoa sare au ikishinda"),
-  mk(m.away+" European Handicap (+2)","European Handicap","away",P.awayHandicap,m.away+" inaanza na uongozi wa magoli 2, inashinda ikipoteza kwa goli 1, ikitoa sare au ikishinda"),
-  mk(m.home+" European Handicap (-1)","European Handicap","home",P.homeEuroMinus1,m.home+" inashinda kwa tofauti ya magoli 2 au zaidi"),
-  mk(m.away+" European Handicap (-1)","European Handicap","away",P.awayEuroMinus1,m.away+" inashinda kwa tofauti ya magoli 2 au zaidi"),
-  mk(m.home+" Draw No Bet","Draw No Bet","home",P.home/(P.home+P.away),m.home+" ina nafasi ya kushinda "+prob.home+"% dhidi ya "+prob.away+"%, sare inarudisha dau"),
-  mk(m.away+" Draw No Bet","Draw No Bet","away",P.away/(P.home+P.away),m.away+" ina nafasi ya kushinda "+prob.away+"% dhidi ya "+prob.home+"%, sare inarudisha dau")
- ].sort((x,y)=>y.conf-x.conf);
- const best=options[0];
- const bonusOptions=options
-  .filter(o=>["Multigoals 1-4","European Handicap","Under 4.5","Team Over 0.5"].includes(o.type))
-  .filter(o=>riskGuard({h,a,prob},o))
-  .filter(o=>{
-   if(o.type!=="European Handicap")return true;
-   if(o.pick.includes("(-1)")){
-    const winProb=o.side==="home"?prob.home:prob.away;
-    return winProb>=60;
-   }
-   const me=o.side==="home"?h:a,opp=o.side==="home"?a:h;
-   const winProb=o.side==="home"?prob.home:prob.away;
-   const bigTeam=winProb>=55||(me.ppg-opp.ppg)>=0.6||me.gf>=1.9;
-   return !bigTeam;
-  })
-  .map(o=>({pick:o.pick,type:o.type,reason:o.reason,p:o.p,conf:Math.round(o.p*100),odds:o.odds}));
- return{...m,pick:best.pick,type:best.type,side:best.side||"",p:best.p,reason:best.reason,
-  h,a,conf:best.conf,prob,odds:best.odds,options,bonusOptions,lamH,lamA,bestScore};
-}
-function riskGuard(m,o){
- const ppgDiff=Math.abs(m.h.ppg-m.a.ppg);
- if(o.type==="1/2"&&(m.prob.draw>23||ppgDiff<0.7))return false;
- if(o.type==="Draw No Bet"){
-  const win=o.side==="home"?m.prob.home:m.prob.away;
-  if(win<50)return false;
- }
- if(o.type==="1X"&&m.prob.away>35)return false;
- if(o.type==="2X"&&m.prob.home>35)return false;
- return true;
-}
-function buildSafest(analyzed){
- const sorted=[...analyzed].sort((a,b)=>b.conf-a.conf);
- const perLeague={},out=[];
- for(const m of sorted){
-  if(m.conf<75)continue;
-  if((perLeague[m.league]||0)>=3)continue;
-  perLeague[m.league]=(perLeague[m.league]||0)+1;
-  out.push(m);
-  if(out.length>=12)break;
- }
- return out;
-}
-function buildBonus(analyzed){
- const queueFor=(t,minConf,minP)=>analyzed
-  .map(m=>{const o=m.bonusOptions.filter(x=>x.type===t).sort((x,y)=>y.conf-x.conf)[0];
-   return o&&o.conf>minConf&&o.p>=minP?{...m,bonusPick:o.pick,bonusType:o.type,bonusReason:o.reason,bonusConf:o.conf,bonusOdds:o.odds}:null})
-  .filter(Boolean).sort((a,b)=>b.bonusConf-a.bonusConf);
- const queues=[
-  queueFor("Multigoals 1-4",75,0.76),
-  queueFor("European Handicap",80,0.82),
-  queueFor("Under 4.5",80,0.82),
-  queueFor("Team Over 0.5",80,0.82)
- ];
- const out=[],used=new Set();
- for(const m of queues[0]){
-  if(out.length>=4)break;
-  if(!used.has(m.id)){used.add(m.id);out.push(m)}
- }
- let added=true;
- while(added&&out.length<12){
-  added=false;
-  for(const q of queues){
-   const next=q.find(m=>!used.has(m.id));
-   if(next){used.add(next.id);out.push(next);added=true;if(out.length>=12)break}
+ const tt=markets(e).filter(m=>m.key==="team_totals");
+ tt.forEach(m=>{
+  let team=m.outcomes?.find(x=>Number(x.point)===.5&&x.name==="Over");
+  if(team){
+   let p=probabilityFromOdds(team.price);
+   if(String(team.description||"").toLowerCase()===h.toLowerCase())add("Home Team Over 0.5",team.price,p,"Odds API");
+   if(String(team.description||"").toLowerCase()===a.toLowerCase())add("Away Team Over 0.5",team.price,p,"Odds API");
   }
- }
- return out;
-}
-function buildTwoPlus(pool,allowFinished){
- const tiers=[[78,0.80],[75,0.76],[72,0.72],[70,0.68],[65,0.62],[60,0.58],[55,0.52]];
- for(const [minConf,minP] of tiers){
-  const candidates=[];
-  pool.filter(m=>allowFinished||(!m.finished&&!m.live)).forEach(m=>{
-   const opts=m.options
-    .filter(o=>riskGuard(m,o))
-    .filter(o=>o.conf>=minConf&&o.p>=minP&&Number(o.odds)>=1.04)
-    .map(o=>({...o,quality:o.conf-Math.max(0,(1.12-Number(o.odds))*80)}))
-    .sort((a,b)=>b.quality-a.quality);
-   if(opts.length){
-    const o=opts[0];
-    candidates.push({...m,pick:o.pick,type:o.type,side:o.side||"",p:o.p,conf:o.conf,
-     odds:o.odds,reason:o.reason,quality:o.quality});
-   }
-  });
-  candidates.sort((a,b)=>b.quality-a.quality);
-  const slip=[];let total=1;
-  for(const m of candidates){
-   if(slip.length>=12)break;
-   slip.push(m);total*=Number(m.odds);
-   if(slip.length>=6&&total>=2.10)break;
-  }
-  if(slip.length>=6&&total>=2.10)return slip;
- }
- return[];
-}
-function placedPicks(safestList,bonusList,twoPlusList){
- const out=[],seen=new Set();
- const add=(m,source,pick,type,conf,odds,reason)=>{
-  const key=m.id+"|"+pick+"|"+source;
-  if(seen.has(key))return;
-  seen.add(key);
-  out.push({...m,source,pick,type,conf,odds,reason});
- };
- safestList.forEach(m=>add(m,"Safest Picks",m.pick,m.type,m.conf,m.odds,m.reason));
- bonusList.forEach(m=>add(m,"Bonus",m.bonusPick,m.bonusType,m.bonusConf,m.bonusOdds,m.bonusReason));
- twoPlusList.forEach(m=>add(m,"2+ Odds Special",m.pick,m.type,m.conf,m.odds,m.reason));
- return out;
-}
-function loadJSON(key,fallback){try{return JSON.parse(localStorage.getItem(key)||"null")||fallback}catch(e){return fallback}}
-function saveJSON(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}}
-function historyFrom(){
- const threeDaysAgo=tzDate(-2);
- return threeDaysAgo>HISTORY_START?threeDaysAgo:HISTORY_START;
-}
-let history=loadJSON("huncho-history-v3",[]).filter(m=>m.date>=historyFrom()&&m.date<=LEO);
-function pruneHistory(){
- history=history.filter(m=>m.date>=historyFrom()&&m.date<=LEO);
-}
-function recordPicks(picks){
- picks.forEach(p=>{
-  if(p.date<historyFrom()||p.date>LEO)return;
-  const old=history.find(x=>x.id===p.id&&x.date===p.date&&x.pick===p.pick&&x.source===p.source);
-  const item={id:p.id,date:p.date,league:p.league,home:p.home,away:p.away,time:p.time,
-   source:p.source||"Safest Picks",pick:p.pick,conf:p.conf,odds:p.odds,
-   finished:p.finished,live:p.live,minute:p.minute||"",score:p.score,
-   won:p.finished?didWin(p.pick,p.hs,p.as,p.home,p.away):null};
-  if(old)Object.assign(old,item);else history.push(item);
  });
- pruneHistory();
- saveJSON("huncho-history-v3",history);
+ return picks.filter(p=>MARKET_NAMES.includes(p.market));
 }
-async function updateHistory(){
- pruneHistory();
- const dates=[...new Set(history.filter(m=>!m.finished).map(m=>m.date))];
- for(const date of dates){
-  const day=date===LEO&&today.length?today:await fetchDay(date);
-  history.forEach(h=>{
-   if(h.date!==date)return;
-   const m=day.find(x=>x.id===h.id);
-   if(m){
-    h.live=m.live;h.minute=m.minute||"";h.score=m.score;
-    if(m.finished){h.finished=true;h.live=false;h.won=didWin(h.pick,m.hs,m.as,h.home,h.away)}
-   }
-  });
- }
- pruneHistory();
- saveJSON("huncho-history-v3",history);
+function getPicks(){
+ allPicks=events.flatMap(analyse).filter(p=>p.confidence>=50);
+ $("matchCount").textContent=events.length;
+ $("pickCount").textContent=allPicks.length;
 }
-function teamPool(){
- const map=new Map();
- const add=(id,name,logo,league,s)=>{
-  if(!map.has(id))map.set(id,{id,name,logo,league,gf:s.gf,ga:s.ga,total:s.gf+s.ga,btts:s.btts,clean:s.clean,ppg:s.ppg,form:s.form});
- };
- analyzedAll.forEach(m=>{
-  add(m.homeId,m.home,m.homeLogo,m.league,m.h);
-  add(m.awayId,m.away,m.awayLogo,m.league,m.a);
- });
- return [...map.values()];
+function safePicks(){return allPicks.filter(p=>p.confidence>=75&&p.odds>=1.15&&p.odds<=2.1).sort((a,b)=>b.confidence-a.confidence)}
+function twoPicks(){
+ let list=allPicks.filter(p=>p.confidence>=60&&p.odds>=1.25&&p.odds<=2.5).sort((a,b)=>b.confidence-a.confidence);
+ let chosen=[],total=1;
+ for(let p of list){if(chosen.length>=3)break;if(!chosen.some(x=>x.match===p.match)){chosen.push(p);total*=p.odds}}
+ return {chosen,total};
 }
-function setTeamStatTab(tab){
- teamStatTab=tab;
- showPage("TeamStats",true);
+function bonusPicks(){return allPicks.filter(p=>["Multigoals 1–4","Under 4.5 Goals","Home Team Over 0.5","Away Team Over 0.5"].includes(p.market)&&p.confidence>=60).sort((a,b)=>b.confidence-a.confidence)}
+function dateText(s){try{return new Date(s).toLocaleString()}catch{return s||"Date not available"}}
+function pickHTML(p){
+ return `<div class="pick"><span class="odd">${p.odds.toFixed(2)}</span><b>${p.market}</b><small>${p.confidence}% model confidence</small></div>`;
 }
-function teamStatsHTML(){
- const tabs=[["gf","⚽ Magoli ya Kufunga"],["ga","🥅 Magoli ya Kufungwa"],["total","🔥 Jumla ya Magoli"],["btts","🤝 BTTS"],["clean","🧤 Clean Sheet"],["ppg","📈 Form"]];
- const chips=tabs.map(([key,label])=>'<button class="chip'+(key===teamStatTab?" active":"")+'" onclick="setTeamStatTab(\''+key+'\')">'+label+"</button>").join("");
- const notes={
-  gf:"Wastani wa magoli timu inayofunga kwa mechi, mechi 5 za mwisho.",
-  ga:"Wastani wa magoli timu inayofungwa kwa mechi, mechi 5 za mwisho.",
-  total:"Jumla ya magoli yote kwenye mechi za timu hiyo kwa mechi, nzuri kwa Over.",
-  btts:"Asilimia ya mechi ambazo timu zote mbili zilifunga.",
-  clean:"Asilimia ya mechi timu iliyomaliza bila kufungwa.",
-  ppg:"Pointi kwa mechi, mechi 5 za mwisho. 3.00 ni kushinda mechi zote."
- };
- const fmt=v=>{
-  if(teamStatTab==="btts"||teamStatTab==="clean")return Math.round(v*100)+"%";
-  if(teamStatTab==="ppg")return v.toFixed(2);
-  return v.toFixed(1);
- };
- const rows=teamPool()
-  .filter(t=>t[teamStatTab]!==null&&t[teamStatTab]!==undefined)
-  .sort((a,b)=>b[teamStatTab]-a[teamStatTab]).slice(0,15);
- const body=rows.length
-  ?'<div class="card" style="padding:8px 14px">'+rows.map((t,i)=>
-    '<div class="statrow"><div>'+(i+1)+'</div><div class="statteam"><img loading="lazy" src="'+t.logo+'"><span>'+t.name+'</span></div><div class="statval">'+fmt(t[teamStatTab])+"</div></div>"
-    +'<div class="muted" style="margin:-6px 0 6px 38px">'+t.league+(teamStatTab==="ppg"?" • "+t.form:"")+"</div>").join("")+"</div>"
-  :'<div class="card">Takwimu hizi hazipatikani kwa mechi za leo.</div>';
- return "<h2>Team Stats - Leo "+LEO+"</h2><div class=\"chips\">"+chips+"</div>"+body
-  +'<p class="muted">'+notes[teamStatTab]+" Timu zinazocheza leo.</p>";
+function cardHTML(e,picks){
+ return `<div class="card"><div class="matchtop"><span>${e.sport_title||e.sport_key||"Football"}</span><span>${dateText(e.commence_time)}</span></div><div class="teams">${e.home_team}<span class="vs">VS</span>${e.away_team}</div><div class="picks">${picks.length?picks.map(pickHTML).join(""):'<div class="muted">No supported market odds available for this match.</div>'}</div></div>`;
 }
-function statusLine(m){
- if(m.live)return '<p class="live">🔴 LIVE '+m.minute+" • "+m.score+"</p>";
- if(m.finished)return "<p>FT: <b>"+m.score+"</b></p>";
- return "";
+function listHTML(list){
+ if(!list.length)return `<div class="empty">Hakuna selections zinazokidhi vigezo kwa sasa.<br><small>Jaribu tena baada ya odds kupatikana.</small></div>`;
+ return list.map(p=>`<div class="card"><div class="matchtop"><span>${dateText(p.event.commence_time)}</span><span class="tag">${p.confidence}%</span></div><div class="teams">${p.match}</div><div class="row"><b>${p.market}</b><strong style="color:var(--green)">${p.odds.toFixed(2)}</strong></div><p class="muted">${p.source}</p><button class="secondary" onclick="savePick('${encodeURIComponent(JSON.stringify({match:p.match,market:p.market,odds:p.odds,confidence:p.confidence}))}')">Save selection</button></div>`).join("");
 }
-function fixtureCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.date+", "+m.time+(m.live?' • <span class="live">LIVE</span>':"")+'</div><div class="teams"><span><img class="smalllogo" loading="lazy" src="'+m.homeLogo+'"> '+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+' <img class="smalllogo" loading="lazy" src="'+m.awayLogo+'"></span></div>'+statusLine(m)+"</div>"}
-function liveStatsHTML(m){
- const h=m.homeStats||{},a=m.awayStats||{};
- const has=[h.possession,h.shots,h.corners,a.possession,a.shots,a.corners].some(v=>v!==null&&v!==undefined);
- if(!has)return "";
- const hp=h.possession!==null&&h.possession!==undefined?Math.round(h.possession):null;
- const ap=a.possession!==null&&a.possession!==undefined?Math.round(a.possession):(hp!==null?100-hp:null);
- const line=(label,hv,av)=>{
-  if(hv===null||hv===undefined||av===null||av===undefined)return "";
-  return '<div class="statline"><b class="'+(hv>av?"win":"")+'">'+hv+'</b><span>'+label+'</span><b class="'+(av>hv?"win":"")+'">'+av+"</b></div>";
- };
- return '<div class="livestats">'
-  +(hp!==null?'<div class="posslabel">Umiliki wa Mpira</div><div class="possrow"><b>'+hp+'%</b><div class="possbar"><div style="width:'+hp+'%"></div></div><b>'+ap+"%</b></div>":"")
-  +line("Mashuti",h.shots,a.shots)
-  +line("Mashuti Golini",h.onTarget,a.onTarget)
-  +line("Kona",h.corners,a.corners)
-  +line("Faulo",h.fouls,a.fouls)
-  +"</div>";
+function savePick(raw){
+ let p=JSON.parse(decodeURIComponent(raw));
+ history.unshift({...p,saved:new Date().toISOString()});
+ history=history.slice(0,100);saveHistory();alert("Selection imehifadhiwa kwenye History.");
 }
-function liveRow(m){
- const placed=placedPicks(safest,bonus,twoPlus).filter(p=>p.id===m.id);
- return '<div class="liverow">'
- +'<div class="livetop"><span class="muted">'+m.league+'</span><span class="live">🔴 '+m.minute+"</span></div>"
- +'<div class="livemain">'
- +'<div class="liveteam"><img loading="lazy" src="'+m.homeLogo+'"><span>'+m.home+"</span></div>"
- +'<div class="livescore">'+m.score+"</div>"
- +'<div class="liveteam right"><span>'+m.away+'</span><img loading="lazy" src="'+m.awayLogo+'"></div>'
- +"</div>"
- +liveStatsHTML(m)
- +(placed.length?placed.map(p=>'<div class="livepick"><span class="source">'+p.source+'</span> <b class="pick">'+p.pick+"</b></div>").join(""):"")
- +"</div>";
+function homePage(){
+ return `<h2>Dashboard</h2><div class="box"><div class="row"><b>Today's Football</b><button class="action" onclick="loadMatches()">Refresh matches</button></div><p class="muted">Mechi na odds kutoka kwenye Cloudflare Worker yako.</p></div><h2>Top Safest Picks</h2>${listHTML(safePicks().slice(0,5))}<h2>Today's Matches</h2>${events.slice(0,10).map(e=>cardHTML(e,analyse(e))).join("")||'<div class="empty">Hakuna mechi zilizopatikana. Angalia Worker URL kwenye Settings.</div>'}`;
 }
-function pickCard(m,fromPage){return '<div class="card"><div class="row"><span class="muted">'+m.date+", "+m.time+'</span><span class="conf">'+(m.conf>=80?"High Conf":"Conf "+m.conf+"%")+'</span></div>'+(m.source?'<p><span class="source">'+m.source+"</span></p>":"")+'<div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.conf+'%"></div></div><p></p><button class="btn" onclick="showMatch(\''+m.id+'\',\''+fromPage+'\')">Learn more</button></div>'}
-function bonusCard(m){return '<div class="card"><div class="row"><span class="muted">'+m.date+", "+m.time+'</span><span class="conf">Conf '+m.bonusConf+'%</span></div><div class="teams"><span>'+m.home+'</span><span class="vs">'+(m.live||m.finished?m.score:"vs")+'</span><span>'+m.away+'</span></div><p class="muted">'+m.league+' • Pick: <b class="pick">'+m.bonusPick+'</b> • Odds '+m.bonusOdds+'</p>'+statusLine(m)+'<p>AI Confidence Score</p><div class="bar"><div style="width:'+m.bonusConf+'%"></div></div><p class="muted">'+m.bonusReason+'</p></div>'}
-function historyCard(m){return '<div class="card"><div class="muted">'+m.league+" • "+m.time+'</div><p><span class="source">'+(m.source||"Safest Picks")+"</span></p><h3>"+m.home+" vs "+m.away+'</h3><div class="pick">'+m.pick+" • Odds "+m.odds+"</div><p>"+(m.finished?"FT: <b>"+m.score+"</b> • "+(m.won===null?"↩️ VOID":m.won?"✅ WON":"❌ LOST"):m.live?'<span class="live">🔴 LIVE '+m.minute+" • "+m.score+"</span>":"⏳ Pending, bado haijachezwa")+"</p></div>"}
-function dayLabel(date){
- if(date===LEO)return "Leo • "+date;
- if(date===tzDate(-1))return "Jana • "+date;
- if(date===tzDate(-2))return "Juzi • "+date;
- return date;
+function settingsPage(){
+ return `<h2>API Settings</h2><div class="box"><label>Cloudflare Worker URL</label><input id="workerInput" placeholder="https://your-worker.workers.dev" value="${workerURL}"><button class="action" onclick="saveURL()">Save URL</button><p class="muted">Weka URL ya Worker iliyopo. Usiweke API key hapa. API key ibaki ndani ya Cloudflare Worker.</p><button class="secondary" onclick="loadMatches()">Test connection / Load matches</button></div><h2>Markets enabled</h2><div class="box">${MARKET_NAMES.map(x=>`<p>✓ ${x}</p>`).join("")}<p class="muted">BTTS, Over 2.5, Correct Score na Handicaps hazitumiki.</p></div>`;
 }
-function historyDates(){
- return [LEO,tzDate(-1),tzDate(-2)].filter(d=>d>=HISTORY_START);
+function saveURL(){
+ workerURL=$("workerInput").value.trim();
+ localStorage.setItem("huncho_worker_url",workerURL);
+ alert("Worker URL imehifadhiwa kwenye kifaa hiki.");
+ loadMatches();
 }
-function slipList(kind){
- if(kind==="TwoPlus")return twoPlus.map(m=>({home:m.home,away:m.away,pick:m.pick,odds:m.odds,time:m.time}));
- return bonus.map(m=>({home:m.home,away:m.away,pick:m.bonusPick,odds:m.bonusOdds,time:m.time}));
-}
-function slipText(kind){
- const list=slipList(kind);
- const title=kind==="TwoPlus"?"2+ ODDS SPECIAL":"BONUS";
- const total=list.reduce((s,m)=>s*Number(m.odds),1).toFixed(2);
- let txt="🔥 HUNCHO PREDICTS - "+title+"\n📅 "+LEO+"\n\n";
- list.forEach((m,i)=>{
-  txt+=(i+1)+". "+m.home+" vs "+m.away+" ("+m.time+")\n   👉 "+m.pick+" @ "+m.odds+"\n";
- });
- txt+="\n🎯 Total Odds: "+total+"\n⚠️ Bet responsibly. 18+";
- return txt;
-}
-function shareSlip(kind){
- window.open("https://wa.me/?text="+encodeURIComponent(slipText(kind)),"_blank");
-}
-function shareButton(kind){
- return '<button class="wabtn" onclick="shareSlip(\''+kind+'\')">💬 Share WhatsApp</button>';
-}
-const app=document.getElementById("app");
-document.getElementById("date").textContent=LEO;
-document.getElementById("searchDate").value=LEO;
-let today=[],safest=[],twoPlus=[],bonus=[],analyzedAll=[],currentPage="Home",analyzedCount=0;
-let searchCache={};
-function updateLiveFab(){
- const n=today.filter(m=>m.live).length;
- const fab=document.getElementById("liveFab");
- document.getElementById("liveCount").textContent=n;
- fab.classList.toggle("off",n===0);
-}
-function tile(icon,title,big,small,page,cls){
- return '<div class="tile '+cls+'" onclick="showPage(\''+page+'\')"><div class="icon">'+icon+"</div><h3>"+title+'</h3><div class="big">'+big+"</div><p>"+small+"</p></div>"}
-function probRow(label,val){return '<div class="prow"><span>'+label+'</span><div class="bar"><div style="width:'+val+'%"></div></div><b>'+val+'%</b></div>'}
-function standingsHTML(){
- const chips=TOP5.map(([code,name])=>'<button class="chip'+(code===standingsCode?" active":"")+'" onclick="setStandings(\''+code+'\')">'+name+"</button>").join("");
- const rows=standingsCache[standingsCode];
- let body;
- if(!rows)body='<div class="card">Inapakia msimamo...</div>';
- else if(!rows.length)body='<div class="card">Msimamo haupatikani kwa sasa.</div>';
- else{
-  const trs=rows.map(r=>'<div class="srow '+(r.pos<=4?"ucl":r.pos>rows.length-3?"rel":"")+'"><div>'+r.pos+'</div><div class="team"><img loading="lazy" decoding="async" width="22" height="22" src="'+r.logo+'"><span>'+r.name+"</span></div><div>"+r.played+"</div><div>"+r.won+"</div><div>"+r.drawn+"</div><div>"+r.lost+"</div><div>"+r.gd+'</div><div class="pts">'+r.points+"</div></div>").join("");
-  body='<div class="card" style="padding:8px 6px"><div class="shead"><div>#</div><div style="text-align:left">Team</div><div>P</div><div>W</div><div>D</div><div>L</div><div>GD</div><div>Pts</div></div>'+trs+"</div>"
-   +'<p class="muted">🟢 Top 4 Champions League • 🔴 3 za mwisho kushuka daraja</p>';
- }
- return "<h2>League Standings</h2><div class=\"chips\">"+chips+"</div>"+body;
-}
-async function setStandings(code){
- standingsCode=code;
- showPage("Standings",true);
- if(!standingsCache[code]){
-  await fetchStandings(code);
-  if(currentPage==="Standings"&&standingsCode===code)showPage("Standings",true);
+async function loadMatches(){
+ if(!workerURL){$("status").textContent="SET URL";render();return}
+ $("status").textContent="LOADING";
+ try{
+  let response=await fetch(workerURL,{method:"GET",headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  let data=await response.json();
+  events=Array.isArray(data)?data:(data.events||data.data||data.matches||[]);
+  if(!Array.isArray(events))throw new Error("Invalid events response");
+  getPicks();
+  $("status").textContent="ONLINE";
+  render();
+ }catch(err){
+  $("status").textContent="ERROR";
+  $("content").innerHTML=`<div class="empty"><b>Imeshindikana kupata mechi.</b><p class="muted">${err.message}</p><p class="muted">Hakikisha Worker URL ni sahihi na inaruhusu requests kutoka GitHub Pages (CORS).</p></div>`;
  }
 }
-async function dayData(date){
- if(date===LEO)return{fixtures:today,placed:placedPicks(safest,bonus,twoPlus)};
- if(searchCache[date])return searchCache[date];
- const savedPlaced=loadJSON("huncho-placed-v1-"+date,null);
- const fixtures=await fetchDay(date);
- if(savedPlaced&&savedPlaced.length){
-  const upd=f=>{const t=fixtures.find(x=>x.id===f.id);
-   return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score}:f};
-  const placed=savedPlaced.map(upd);
-  searchCache[date]={fixtures,placed};
-  return searchCache[date];
+function render(){
+ let c=$("content");
+ if(currentPage==="home")c.innerHTML=homePage();
+ if(currentPage==="safe")c.innerHTML=`<h2>Safest Picks</h2><p class="muted">Selections zenye confidence ya model kuanzia 75% na odds zinazofaa.</p>${listHTML(safePicks())}`;
+ if(currentPage==="two"){
+  let t=twoPicks();
+  c.innerHTML=`<h2>Daily 2+ Odds Special</h2><div class="box"><div class="row"><b>Combined odds</b><strong style="font-size:24px;color:var(--green)">${t.total.toFixed(2)}</strong></div><p class="muted">Selections: ${t.chosen.length}. Hii ni combination ya makadirio, si uhakika wa kushinda.</p></div>${listHTML(t.chosen)}`;
  }
- const candidates=fixtures.filter(m=>m.league!=="South Africa Premiership").slice(0,150);
- const analyzed=[];
- for(let i=0;i<candidates.length;i+=8){
-  const batch=await Promise.all(candidates.slice(i,i+8).map(m=>analyze(m,date)));
-  analyzed.push(...batch.filter(Boolean));
- }
- const placed=placedPicks(buildSafest(analyzed),buildBonus(analyzed),buildTwoPlus(analyzed,true));
- if(placed.length)saveJSON("huncho-placed-v1-"+date,placed);
- searchCache[date]={fixtures,placed};
- return searchCache[date];
+ if(currentPage==="bonus")c.innerHTML=`<h2>Bonus Picks</h2><p class="muted">Multigoals, Under 4.5 na Team Over 0.5.</p>${listHTML(bonusPicks())}`;
+ if(currentPage==="matches")c.innerHTML=`<h2>Available Matches</h2>${events.map(e=>cardHTML(e,analyse(e))).join("")||'<div class="empty">Hakuna mechi. Bonyeza Refresh matches.</div>'}`;
+ if(currentPage==="history")c.innerHTML=`<h2>Prediction History</h2>${history.length?history.map(p=>`<div class="card"><b>${p.match}</b><p>${p.market} • ${p.odds} odds</p><small class="muted">Confidence: ${p.confidence}% • ${dateText(p.saved)}</small></div>`).join(""):'<div class="empty">Bado hujahifadhi selection yoyote.</div>'}`;
+ if(currentPage==="settings")c.innerHTML=settingsPage();
 }
-let searchToken=0;
-async function doSearch(){
- const q=document.getElementById("search").value.trim();
- const date=document.getElementById("searchDate").value||LEO;
- if(!q){showPage("Home");return}
- const token=++searchToken;
- currentPage="Search";
- app.innerHTML='<div class="card">Inatafuta "'+q+'" tarehe '+date+'...</div>';
- const {fixtures,placed}=await dayData(date);
- if(token!==searchToken)return;
- const query=q.toLowerCase();
- const results=placed
-  .filter(m=>(m.pick+" "+m.type+" "+m.home+" "+m.away+" "+m.league+" "+m.source).toLowerCase().includes(query))
-  .sort((a,b)=>b.conf-a.conf);
- const rest=fixtures.filter(m=>(m.home+" "+m.away+" "+m.league).toLowerCase().includes(query)
-  &&!results.find(r=>r.id===m.id));
- app.innerHTML='<button class="back" onclick="clearSearch()">← Rudi Home</button>'
-  +"<h2>Matokeo ya: "+q+"</h2><p class=\"muted\">Tarehe "+date+" • Market iliyowekwa kwenye mechi "+results.length+"</p>"
-  +(results.length?results.map(m=>pickCard(m,"Search")).join(""):"")
-  +(rest.length?"<h2>Mechi nyingine za siku hiyo</h2>"+rest.map(fixtureCard).join(""):"")
-  +(!results.length&&!rest.length?'<div class="card">Hakuna mechi yenye "'+q+'" iliyowekwa tarehe '+date+'. Jaribu market kama Multigoals, Over 1.5, 1X, Handicap, au jina la timu.</div>':"");
-}
-function clearSearch(){
- document.getElementById("search").value="";
- document.getElementById("searchDate").value=LEO;
- showPage("Home");
-}
-const pages={
- "Home":()=>'<div class="grid">'
-  +tile("📅","Today's Matches","Live","Mechi halisi ("+today.length+")","Matches","t-matches")
-  +tile("🛡️","Safest Picks","Auto","Filtered picks ("+safest.length+")","Safest","t-safest")
-  +tile("🕘","Prediction History","3 Days","Kuanzia leo "+HISTORY_START,"History","t-history")
-  +tile("🎯","2+ Odds Special",twoPlus.length?twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2):"Auto","Mkeka wa mechi 6+ ("+twoPlus.length+")","TwoPlus","t-twoplus")
-  +tile("🎁","Bonus","Auto","Multigoals 1-4, Euro Handicap, Under 4.5, Team 0.5 ("+bonus.length+")","Bonus","t-bonus")
-  +tile("🏆","League Standings","Top 5","Premier League, La Liga, Serie A, Bundesliga, Ligue 1","Standings","t-standings")
-  +'</div><div class="wide" onclick="showPage(\'TeamStats\')"><h3>📊 Team Stats</h3><p>Gusa kuona</p></div>',
- "TeamStats":()=>teamStatsHTML(),
- "Live":()=>{
-   const live=today.filter(m=>m.live);
-   return '<h2><span class="live">🔴 Live Matches</span> ('+live.length+")</h2>"
-    +(live.length?'<div class="livelist">'+live.map(liveRow).join("")+"</div>"
-      :'<div class="card">Hakuna mechi live kwa sasa. Kiduara cha Live pembeni ya tarehe kitawaka chekundu mechi ikianza.</div>');
- },
- "Matches":()=>'<h2>Mechi za Leo Tu - '+LEO+" ("+today.length+")</h2>"+(today.length?today.map(fixtureCard).join(""):'<div class="card">Hakuna mechi leo.</div>'),
- "Safest":()=>"<h2>Safest Picks - Leo Tu "+LEO+"</h2>"+(safest.length?safest.map(m=>pickCard(m,"Safest")).join(""):'<div class="card">Hakuna safest picks leo.</div>'),
- "TwoPlus":()=>"<h2>2+ Odds Special - Leo Tu "+LEO+"</h2>"+(twoPlus.length?'<div class="card">Total Odds<div class="big2">'+twoPlus.reduce((s,m)=>s*m.odds,1).toFixed(2)+"</div><p class=\"muted\">Mechi "+twoPlus.length+" zilizochaguliwa kwa deep analysis ya mechi 5 za mwisho, kila market imepita kinga za hatari.</p>"+shareButton("TwoPlus")+"</div>"+twoPlus.map(m=>pickCard(m,"TwoPlus")).join(""):'<div class="card">Hakuna mechi za kutosha leo. Zilizochambuliwa: '+analyzedCount+"</div>"),
- "Bonus":()=>"<h2>Bonus - Leo Tu "+LEO+"</h2><p class=\"muted\">Multigoals 1-4, European Handicap 3 Way, Under 4.5 na Team Over 0.5.</p>"+(bonus.length?'<div class="card">Total Odds<div class="big2">'+bonus.reduce((s,m)=>s*m.bonusOdds,1).toFixed(2)+"</div>"+shareButton("Bonus")+"</div>"+bonus.map(bonusCard).join(""):'<div class="card">Hakuna Bonus leo.</div>'),
- "Standings":()=>standingsHTML(),
- "History":()=>{
-   pruneHistory();
-   const done=history.filter(m=>m.finished&&m.won!==null);
-   const won=done.filter(m=>m.won).length;
-   const rate=done.length?Math.round(won/done.length*100):0;
-   let html="<h2>Prediction History - Siku 3</h2>"
-    +'<div class="card"><div class="row"><span>✅ WON <b>'+won+'</b></span><span>❌ LOST <b>'+(done.length-won)+'</b></span><span>Win Rate <b class="pick">'+rate+'%</b></span></div><p class="muted">Inaanza leo '+HISTORY_START+', matokeo ya Safest, Bonus na 2+ Odds yamepangwa kwa tarehe mechi zilipochezwa.</p></div>';
-   historyDates().forEach(date=>{
-    const list=history.filter(m=>m.date===date)
-     .sort((a,b)=>a.time.localeCompare(b.time)||a.source.localeCompare(b.source));
-    const dDone=list.filter(m=>m.finished&&m.won!==null);
-    const dWon=dDone.filter(m=>m.won).length;
-    html+='<div class="dayhead"><b>📅 '+dayLabel(date)+'</b><span class="muted">✅ '+dWon+" • ❌ "+(dDone.length-dWon)+" • Mechi "+list.length+"</span></div>"
-     +(list.length?list.map(historyCard).join(""):'<div class="card">Hakuna picks za tarehe hii.</div>');
-   });
-   return html;
- }
-};
-function showPage(name,keepScroll){
- if(name==="Search"){doSearch();return}
- currentPage=name;
- app.innerHTML=(name==="Home"?"":'<button class="back" onclick="showPage(\'Home\')">← Rudi Home</button>')+pages[name]();
- if(!keepScroll)window.scrollTo(0,0);
- updateLiveFab();
- if(name==="Standings"&&!standingsCache[standingsCode])setStandings(standingsCode);
-}
-function showMatch(id,fromPage){
- const searchPool=Object.values(searchCache).flatMap(x=>x.placed);
- const pool=[...searchPool,...placedPicks(safest,bonus,twoPlus),...analyzedAll];
- const m=pool.find(x=>String(x.id)===String(id));if(!m)return;
- currentPage="Detail";
- const backTo=fromPage||"Safest";
- app.innerHTML='<button class="back" onclick="showPage(\''+backTo+'\')">← Rudi</button>'
- +'<div class="detailhead"><div class="detailteams">'
- +'<div><img class="logo" src="'+m.homeLogo+'"><p>'+m.home+'</p></div>'
- +'<div><p class="muted">'+m.league+'</p><p>'+m.date+'</p><h3>'+m.time+'</h3><span class="badge">VS</span>'+statusLine(m)+'</div>'
- +'<div><img class="logo" src="'+m.awayLogo+'"><p>'+m.away+'</p></div></div></div>'
- +'<div class="card"><div class="row"><h3>🤖 AI Prediction</h3><span class="conf">AI Confidence '+m.conf+'%</span></div>'
- +probRow("Home Win",m.prob.home)+probRow("Draw",m.prob.draw)+probRow("Away Win",m.prob.away)
- +'<p>Pick: <b class="pick">'+m.pick+'</b> • Odds '+m.odds+'</p>'
- +'<p class="muted">Magoli yanayotarajiwa: '+m.home+" "+m.lamH.toFixed(1)+" - "+m.lamA.toFixed(1)+" "+m.away+" • Matokeo yanayowezekana zaidi: "+m.bestScore+"</p></div>"
- +'<div class="card"><h3>AI Trend Analysis</h3>'
- +'<p>Form '+m.home+': '+m.h.form+' (nyumbani kufunga '+m.h.homeGf.toFixed(1)+', kufungwa '+m.h.homeGa.toFixed(1)+')</p>'
- +'<p>Form '+m.away+': '+m.a.form+' (ugenini kufunga '+m.a.awayGf.toFixed(1)+', kufungwa '+m.a.awayGa.toFixed(1)+')</p>'
- +'<p>'+m.reason+'.</p></div>';
- window.scrollTo(0,0);
-}
-async function refreshLive(){
- if(["Detail","Standings","Search","TeamStats"].includes(currentPage))return;
- const fresh=await fetchDay(LEO);
- if(fresh.length)today=fresh;
- const upd=f=>{const t=today.find(x=>x.id===f.id);
-  return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score,homeStats:t.homeStats,awayStats:t.awayStats}:f};
- safest=safest.map(upd);bonus=bonus.map(upd);twoPlus=twoPlus.map(upd);analyzedAll=analyzedAll.map(upd);
- recordPicks(placedPicks(safest,bonus,twoPlus));
- await updateHistory();
- updateLiveFab();
- const y=window.scrollY;
- showPage(currentPage,true);
- window.scrollTo(0,y);
-}
-(async()=>{
- today=await fetchDay(LEO);
- if(!today.length){await new Promise(r=>setTimeout(r,2000));today=await fetchDay(LEO)}
- updateLiveFab();
- const frozen=loadJSON("huncho-safest-v35-"+LEO,null);
- const frozenBonus=loadJSON("huncho-bonus-v35-"+LEO,null);
- const frozenTwo=loadJSON("huncho-twoplus-v35-"+LEO,null);
- const frozenAll=loadJSON("huncho-analyzed-v35-"+LEO,null);
- if(frozen&&frozen.length&&frozenTwo&&frozenTwo.length&&frozenAll&&frozenAll.length){
-  const upd=f=>{const t=today.find(x=>x.id===f.id);
-   return t?{...f,finished:t.finished,live:t.live,minute:t.minute,hs:t.hs,as:t.as,score:t.score,homeStats:t.homeStats,awayStats:t.awayStats}:f};
-  safest=frozen.map(upd);
-  bonus=(frozenBonus||[]).map(upd);
-  twoPlus=frozenTwo.map(upd);
-  analyzedAll=(frozenAll||[]).map(upd);
-  analyzedCount=analyzedAll.length||safest.length;
- }else{
-  const candidates=today.filter(m=>!m.finished&&!m.live&&m.league!=="South Africa Premiership").slice(0,150);
-  const analyzed=[];
-  for(let i=0;i<candidates.length;i+=8){
-   const batch=await Promise.all(candidates.slice(i,i+8).map(m=>analyze(m,LEO)));
-   analyzed.push(...batch.filter(Boolean));
-  }
-  analyzedAll=analyzed;
-  analyzedCount=analyzed.length;
-  safest=buildSafest(analyzed);
-  bonus=buildBonus(analyzed);
-  twoPlus=buildTwoPlus(analyzed);
-  if(safest.length)saveJSON("huncho-safest-v35-"+LEO,safest);
-  if(bonus.length)saveJSON("huncho-bonus-v35-"+LEO,bonus);
-  if(twoPlus.length)saveJSON("huncho-twoplus-v35-"+LEO,twoPlus);
-  if(analyzedAll.length)saveJSON("huncho-analyzed-v35-"+LEO,analyzedAll);
- }
- recordPicks(placedPicks(safest,bonus,twoPlus));
- await updateHistory();
- showPage("Home");
- setTimeout(()=>{TOP5.forEach(([code])=>fetchStandings(code))},1500);
- setInterval(refreshLive,120000);
-})();
-</script></body></html>
+$("nav").addEventListener("click",e=>{
+ let b=e.target.closest("button[data-page]");if(!b)return;
+ currentPage=b.dataset.page;
+ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
+ render();
+});
+render();
+if(workerURL)loadMatches();
+</script>
+</body>
+</html>
