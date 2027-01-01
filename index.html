@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07110d">
 <title>HUNCHO PREDICTS</title>
 <style>
-:root{--bg:#07110d;--panel:#101d17;--panel2:#15251d;--green:#22d477;--muted:#91a79a;--line:#20372a;--white:#f2fff7;--red:#ff6868;--gold:#ffc65b}
+:root{--bg:#07110d;--panel:#101d17;--panel2:#15251d;--green:#22d477;--muted:#91a79a;--line:#20372a;--white:#f2fff7}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,sans-serif}
 header{padding:18px 16px;background:#0b1811;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
@@ -30,14 +30,13 @@ h2{font-size:18px;margin:18px 0 12px}
 .pick b{display:block;font-size:13px}.pick small{color:var(--muted)}
 .odd{float:right;color:var(--green);font-weight:bold}
 .tag{display:inline-block;border-radius:6px;padding:5px 8px;font-size:10px;background:#193a29;color:var(--green);font-weight:bold}
-button,.btn{cursor:pointer}
+button{cursor:pointer}
 .action{background:var(--green);border:0;border-radius:9px;padding:11px 14px;font-weight:bold;color:#04140b}
 .secondary{background:var(--panel2);color:var(--white);border:1px solid var(--line);border-radius:9px;padding:10px}
 input,select{width:100%;padding:12px;background:#09150e;color:white;border:1px solid var(--line);border-radius:9px;margin:7px 0}
 .muted{color:var(--muted);font-size:12px;line-height:1.6}
 .empty{text-align:center;padding:35px 12px;color:var(--muted);background:var(--panel);border-radius:13px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.hidden{display:none}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
 @media(min-width:650px){.picks{grid-template-columns:repeat(3,1fr)}}
 </style>
@@ -69,156 +68,76 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
 const $=id=>document.getElementById(id);
 const MARKET_NAMES=["Under 4.5 Goals","Over 1.5 Goals","1X","X2","Multigoals 1–4","Home Team Over 0.5","Away Team Over 0.5","Draw No Bet","1/2"];
 let events=[],allPicks=[],currentPage="home";
-let fdKey=localStorage.getItem("huncho_fd_key")||"";
-let fdLeague=localStorage.getItem("huncho_fd_league")||"PL";
+let oddsKey=localStorage.getItem("huncho_odds_key")||"";
+let sportKey=localStorage.getItem("huncho_sport_key")||"soccer_epl";
 let history=JSON.parse(localStorage.getItem("huncho_history")||"[]");
-
 function saveHistory(){localStorage.setItem("huncho_history",JSON.stringify(history))}
-function markets(event){
- let list=[];
- (event.bookmakers||[]).forEach(b=>(b.markets||[]).forEach(m=>list.push(m)));
- return list;
-}
-function findMarket(e,key,point){
- return markets(e).find(m=>m.key===key&&(point===undefined||Number(m.outcomes?.[0]?.point)===Number(point)));
-}
-function outcome(m,name){
- if(!m)return null;
- let o=m.outcomes?.find(x=>String(x.name).toLowerCase()===String(name).toLowerCase());
- return o?Number(o.price):null;
-}
+function markets(e){let list=[];(e.bookmakers||[]).forEach(b=>(b.markets||[]).forEach(m=>list.push(m)));return list}
+function findMarket(e,key){return markets(e).find(m=>m.key===key)}
+function outcome(m,name){if(!m)return null;let o=m.outcomes?.find(x=>String(x.name).toLowerCase()===String(name).toLowerCase());return o?Number(o.price):null}
 function probabilityFromOdds(o){return o&&o>1?1/o:0}
-function makePick(e,name,odd,prob,source="Calculated"){
- if(!odd||odd<=1||!prob)return null;
- return {event:e,match:e.home_team+" vs "+e.away_team,market:name,odds:odd,prob:Math.min(.97,prob),confidence:Math.round(Math.min(.97,prob)*100),source};
-}
+function makePick(e,name,odd,prob,source="Calculated"){if(!odd||odd<=1||!prob)return null;return{event:e,match:e.home_team+" vs "+e.away_team,market:name,odds:odd,prob:Math.min(.97,prob),confidence:Math.round(Math.min(.97,prob)*100),source}}
 function analyse(e){
- const h=e.home_team,a=e.away_team;
- const hm=findMarket(e,"h2h");
- if(!hm)return [];
+ const h=e.home_team,a=e.away_team,hm=findMarket(e,"h2h");
+ if(!hm)return[];
  const oh=outcome(hm,h),od=outcome(hm,"Draw"),oa=outcome(hm,a);
- if(!oh||!od||!oa)return [];
+ if(!oh||!od||!oa)return[];
  const raw=[1/oh,1/od,1/oa],sum=raw.reduce((x,y)=>x+y,0);
  const ph=raw[0]/sum,pd=raw[1]/sum,pa=raw[2]/sum;
- let picks=[];
- const add=(n,o,p,s)=>{let x=makePick(e,n,o,p,s);if(x)picks.push(x)};
+ let picks=[];const add=(n,o,p,s)=>{let x=makePick(e,n,o,p,s);if(x)picks.push(x)};
  const totals=markets(e).filter(m=>m.key==="totals");
- const totalOver=line=>totals.find(m=>m.outcomes?.some(x=>x.name==="Over"&&Number(x.point)===line));
- const totalUnder=line=>totals.find(m=>m.outcomes?.some(x=>x.name==="Under"&&Number(x.point)===line));
- const over15=totalOver(1.5),under45=totalUnder(4.5),over05=totalOver(.5);
- if(under45){let o=outcome(under45,"Under");add("Under 4.5 Goals",o,probabilityFromOdds(o),"Odds API")}
- if(over15){let o=outcome(over15,"Over");add("Over 1.5 Goals",o,probabilityFromOdds(o),"Odds API")}
+ const over=(line)=>{let best=null;totals.forEach(m=>m.outcomes?.forEach(x=>{if(x.name==="Over"&&Number(x.point)===line&&(!best||x.price>best))best=x.price}));return best};
+ const under=(line)=>{let best=null;totals.forEach(m=>m.outcomes?.forEach(x=>{if(x.name==="Under"&&Number(x.point)===line&&(!best||x.price>best))best=x.price}));return best};
+ let u45=under(4.5),o15=over(1.5),o05=over(.5),o45=over(4.5);
+ if(u45)add("Under 4.5 Goals",u45,probabilityFromOdds(u45),"Odds API");
+ if(o15)add("Over 1.5 Goals",o15,probabilityFromOdds(o15),"Odds API");
  add("1X",1/(ph+pd),ph+pd);
  add("X2",1/(pa+pd),pa+pd);
  add("Draw No Bet",1/(ph/(ph+pa)),ph/(ph+pa));
  add("1/2",1/(ph+pa),ph+pa);
- if(over05&&under45){
-  let p=probabilityFromOdds(outcome(over05,"Over"))-probabilityFromOdds(outcome(under45,"Over"));
-  add("Multigoals 1–4",1/Math.max(.05,p),p,"Estimated from totals odds");
- }
- const tt=markets(e).filter(m=>m.key==="team_totals");
- tt.forEach(m=>{
-  let team=m.outcomes?.find(x=>Number(x.point)===.5&&x.name==="Over");
-  if(team){
-   let p=probabilityFromOdds(team.price);
-   if(String(team.description||"").toLowerCase()===h.toLowerCase())add("Home Team Over 0.5",team.price,p,"Odds API");
-   if(String(team.description||"").toLowerCase()===a.toLowerCase())add("Away Team Over 0.5",team.price,p,"Odds API");
-  }
- });
+ if(o05&&o45){let p=probabilityFromOdds(o05)-probabilityFromOdds(o45);if(p>0)add("Multigoals 1–4",1/p,p,"Estimated from totals odds")}
  return picks.filter(p=>MARKET_NAMES.includes(p.market));
 }
-function getPicks(){
- allPicks=events.flatMap(analyse).filter(p=>p.confidence>=50);
- $("matchCount").textContent=events.length;
- $("pickCount").textContent=allPicks.length;
-}
+function getPicks(){allPicks=events.flatMap(analyse).filter(p=>p.confidence>=50);$("matchCount").textContent=events.length;$("pickCount").textContent=allPicks.length}
 function safePicks(){return allPicks.filter(p=>p.confidence>=75&&p.odds>=1.15&&p.odds<=2.1).sort((a,b)=>b.confidence-a.confidence)}
-function twoPicks(){
- let list=allPicks.filter(p=>p.confidence>=60&&p.odds>=1.25&&p.odds<=2.5).sort((a,b)=>b.confidence-a.confidence);
- let chosen=[],total=1;
- for(let p of list){if(chosen.length>=3)break;if(!chosen.some(x=>x.match===p.match)){chosen.push(p);total*=p.odds}}
- return {chosen,total};
-}
+function twoPicks(){let list=allPicks.filter(p=>p.confidence>=60&&p.odds>=1.25&&p.odds<=2.5).sort((a,b)=>b.confidence-a.confidence);let chosen=[],total=1;for(let p of list){if(chosen.length>=3)break;if(!chosen.some(x=>x.match===p.match)){chosen.push(p);total*=p.odds}}return{chosen,total}}
 function bonusPicks(){return allPicks.filter(p=>["Multigoals 1–4","Under 4.5 Goals","Home Team Over 0.5","Away Team Over 0.5"].includes(p.market)&&p.confidence>=60).sort((a,b)=>b.confidence-a.confidence)}
 function dateText(s){try{return new Date(s).toLocaleString()}catch{return s||"Date not available"}}
-function pickHTML(p){
- return `<div class="pick"><span class="odd">${p.odds.toFixed(2)}</span><b>${p.market}</b><small>${p.confidence}% model confidence</small></div>`;
-}
-function cardHTML(e,picks){
- return `<div class="card"><div class="matchtop"><span>${e.sport_title||e.sport_key||"Football"}</span><span>${dateText(e.commence_time)}</span></div><div class="teams">${e.home_team}<span class="vs">VS</span>${e.away_team}</div><div class="picks">${picks.length?picks.map(pickHTML).join(""):'<div class="muted">Mechi imepatikana. Picks zitakuja baada ya kuongeza Poisson model.</div>'}</div></div>`;
-}
-function listHTML(list){
- if(!list.length)return `<div class="empty">Hakuna selections zinazokidhi vigezo kwa sasa.<br><small>Jaribu tena baada ya picks kupatikana.</small></div>`;
- return list.map(p=>`<div class="card"><div class="matchtop"><span>${dateText(p.event.commence_time)}</span><span class="tag">${p.confidence}%</span></div><div class="teams">${p.match}</div><div class="row"><b>${p.market}</b><strong style="color:var(--green)">${p.odds.toFixed(2)}</strong></div><p class="muted">${p.source}</p><button class="secondary" onclick="savePick('${encodeURIComponent(JSON.stringify({match:p.match,market:p.market,odds:p.odds,confidence:p.confidence}))}')">Save selection</button></div>`).join("");
-}
-function savePick(raw){
- let p=JSON.parse(decodeURIComponent(raw));
- history.unshift({...p,saved:new Date().toISOString()});
- history=history.slice(0,100);saveHistory();alert("Selection imehifadhiwa kwenye History.");
-}
-function homePage(){
- return `<h2>Dashboard</h2><div class="box"><div class="row"><b>Today's Football</b><button class="action" onclick="loadMatches()">Refresh matches</button></div><p class="muted">Mechi kutoka football-data.org.</p></div><h2>Top Safest Picks</h2>${listHTML(safePicks().slice(0,5))}<h2>Today's Matches</h2>${events.slice(0,10).map(e=>cardHTML(e,analyse(e))).join("")||'<div class="empty">Hakuna mechi zilizopatikana. Weka API key kwenye Settings.</div>'}`;
-}
-function settingsPage(){
- return `<h2>API Settings</h2><div class="box"><label>Football-Data.org API Key</label><input id="keyInput" type="password" placeholder="Weka API key yako" value="${fdKey}"><label>Chagua ligi</label><select id="leagueInput"><option value="PL">Premier League</option><option value="PD">La Liga</option><option value="SA">Serie A</option><option value="BL1">Bundesliga</option><option value="FL1">Ligue 1</option><option value="CL">Champions League</option><option value="DED">Eredivisie</option><option value="PPL">Primeira Liga</option><option value="ELC">Championship</option><option value="BSA">Brasileirao</option></select><button class="action" onclick="saveKey()">Save Key</button><p class="muted">Key inahifadhiwa kwenye simu yako tu, haiendi GitHub.</p><button class="secondary" onclick="loadMatches()">Test connection / Load matches</button></div><h2>Markets enabled</h2><div class="box">${MARKET_NAMES.map(x=>`<p>✓ ${x}</p>`).join("")}<p class="muted">BTTS, Over 2.5, Correct Score na Handicaps hazitumiki.</p></div>`;
-}
-function saveKey(){
- fdKey=$("keyInput").value.trim();
- fdLeague=$("leagueInput").value;
- localStorage.setItem("huncho_fd_key",fdKey);
- localStorage.setItem("huncho_fd_league",fdLeague);
- alert("API key imehifadhiwa kwenye kifaa hiki.");
- loadMatches();
-}
+function pickHTML(p){return`<div class="pick"><span class="odd">${p.odds.toFixed(2)}</span><b>${p.market}</b><small>${p.confidence}% model confidence</small></div>`}
+function cardHTML(e,picks){return`<div class="card"><div class="matchtop"><span>${e.sport_title||"Football"}</span><span>${dateText(e.commence_time)}</span></div><div class="teams">${e.home_team}<span class="vs">VS</span>${e.away_team}</div><div class="picks">${picks.length?picks.map(pickHTML).join(""):'<div class="muted">No supported market odds available.</div>'}</div></div>`}
+function listHTML(list){if(!list.length)return`<div class="empty">Hakuna selections zinazokidhi vigezo kwa sasa.</div>`;return list.map(p=>`<div class="card"><div class="matchtop"><span>${dateText(p.event.commence_time)}</span><span class="tag">${p.confidence}%</span></div><div class="teams">${p.match}</div><div class="row"><b>${p.market}</b><strong style="color:var(--green)">${p.odds.toFixed(2)}</strong></div><p class="muted">${p.source}</p><button class="secondary" onclick="savePick('${encodeURIComponent(JSON.stringify({match:p.match,market:p.market,odds:p.odds,confidence:p.confidence}))}')">Save selection</button></div>`).join("")}
+function savePick(raw){let p=JSON.parse(decodeURIComponent(raw));history.unshift({...p,saved:new Date().toISOString()});history=history.slice(0,100);saveHistory();alert("Selection imehifadhiwa kwenye History.")}
+function homePage(){return`<h2>Dashboard</h2><div class="box"><div class="row"><b>Today's Football</b><button class="action" onclick="loadMatches()">Refresh matches</button></div><p class="muted">Mechi na odds kutoka The Odds API. Kila refresh inatumia credits 2.</p></div><h2>Top Safest Picks</h2>${listHTML(safePicks().slice(0,5))}<h2>Today's Matches</h2>${events.slice(0,10).map(e=>cardHTML(e,analyse(e))).join("")||'<div class="empty">Hakuna mechi. Weka API key kwenye Settings.</div>'}`}
+function settingsPage(){return`<h2>API Settings</h2><div class="box"><label>The Odds API Key</label><input id="keyInput" type="password" placeholder="Weka API key yako" value="${oddsKey}"><label>Chagua ligi</label><select id="leagueInput"><option value="soccer_epl">Premier League</option><option value="soccer_spain_la_liga">La Liga</option><option value="soccer_italy_serie_a">Serie A</option><option value="soccer_germany_bundesliga">Bundesliga</option><option value="soccer_france_ligue_one">Ligue 1</option><option value="soccer_uefa_champs_league">Champions League</option><option value="soccer_netherlands_eredivisie">Eredivisie</option><option value="soccer_portugal_primeira_liga">Primeira Liga</option><option value="soccer_efl_champ">Championship</option><option value="soccer_brazil_campeonato">Brasileirao</option></select><button class="action" onclick="saveKey()">Save Key</button><p class="muted">Key inahifadhiwa kwenye simu yako tu. Kila load inatumia credits 2 kati ya 500.</p><button class="secondary" onclick="loadMatches()">Test connection / Load matches</button></div><h2>Markets enabled</h2><div class="box">${MARKET_NAMES.map(x=>`<p>✓ ${x}</p>`).join("")}</div>`}
+function saveKey(){oddsKey=$("keyInput").value.trim();sportKey=$("leagueInput").value;localStorage.setItem("huncho_odds_key",oddsKey);localStorage.setItem("huncho_sport_key",sportKey);alert("API key imehifadhiwa.");loadMatches()}
 async function loadMatches(){
- if(!fdKey){
-  $("status").textContent="SET KEY";
-  currentPage="settings";
-  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page==="settings"));
-  render();
-  return;
- }
+ if(!oddsKey){$("status").textContent="SET KEY";currentPage="settings";document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page==="settings"));render();return}
  $("status").textContent="LOADING";
  try{
-  let response=await fetch("https://api.football-data.org/v4/competitions/"+fdLeague+"/matches",{headers:{"X-Auth-Token":fdKey}});
+  let url="https://api.the-odds-api.com/v4/sports/"+sportKey+"/odds/?apiKey="+encodeURIComponent(oddsKey)+"&regions=eu&markets=h2h,totals&oddsFormat=decimal";
+  let response=await fetch(url);
   if(!response.ok)throw new Error("HTTP "+response.status);
   let data=await response.json();
-  events=(data.matches||[]).filter(m=>["SCHEDULED","TIMED"].includes(m.status)).slice(0,20).map(m=>({
-   home_team:m.homeTeam.name,
-   away_team:m.awayTeam.name,
-   commence_time:m.utcDate,
-   sport_title:(data.competition&&data.competition.name)||fdLeague,
-   bookmakers:[]
-  }));
-  getPicks();
-  $("status").textContent="ONLINE";
-  render();
+  events=Array.isArray(data)?data:[];
+  getPicks();$("status").textContent="ONLINE";render();
  }catch(err){
   $("status").textContent="ERROR";
-  $("content").innerHTML=`<div class="empty"><b>Imeshindikana kupata mechi.</b><p class="muted">${err.message}</p><p class="muted">Angalia API key yako ni sahihi, au browser imezuia kwa CORS.</p></div>`;
+  $("content").innerHTML=`<div class="empty"><b>Imeshindikana kupata mechi.</b><p class="muted">${err.message}</p><p class="muted">Angalia API key na credits zako.</p></div>`;
  }
 }
 function render(){
  let c=$("content");
  if(currentPage==="home")c.innerHTML=homePage();
- if(currentPage==="safe")c.innerHTML=`<h2>Safest Picks</h2><p class="muted">Selections zenye confidence ya model kuanzia 75% na odds zinazofaa.</p>${listHTML(safePicks())}`;
- if(currentPage==="two"){
-  let t=twoPicks();
-  c.innerHTML=`<h2>Daily 2+ Odds Special</h2><div class="box"><div class="row"><b>Combined odds</b><strong style="font-size:24px;color:var(--green)">${t.total.toFixed(2)}</strong></div><p class="muted">Selections: ${t.chosen.length}. Hii ni combination ya makadirio, si uhakika wa kushinda.</p></div>${listHTML(t.chosen)}`;
- }
- if(currentPage==="bonus")c.innerHTML=`<h2>Bonus Picks</h2><p class="muted">Multigoals, Under 4.5 na Team Over 0.5.</p>${listHTML(bonusPicks())}`;
- if(currentPage==="matches")c.innerHTML=`<h2>Available Matches</h2>${events.map(e=>cardHTML(e,analyse(e))).join("")||'<div class="empty">Hakuna mechi. Bonyeza Refresh matches.</div>'}`;
- if(currentPage==="history")c.innerHTML=`<h2>Prediction History</h2>${history.length?history.map(p=>`<div class="card"><b>${p.match}</b><p>${p.market} • ${p.odds} odds</p><small class="muted">Confidence: ${p.confidence}% • ${dateText(p.saved)}</small></div>`).join(""):'<div class="empty">Bado hujahifadhi selection yoyote.</div>'}`;
- if(currentPage==="settings"){c.innerHTML=settingsPage();$("leagueInput").value=fdLeague;}
+ if(currentPage==="safe")c.innerHTML=`<h2>Safest Picks</h2>${listHTML(safePicks())}`;
+ if(currentPage==="two"){let t=twoPicks();c.innerHTML=`<h2>Daily 2+ Odds Special</h2><div class="box"><div class="row"><b>Combined odds</b><strong style="font-size:24px;color:var(--green)">${t.total.toFixed(2)}</strong></div><p class="muted">Selections: ${t.chosen.length}</p></div>${listHTML(t.chosen)}`}
+ if(currentPage==="bonus")c.innerHTML=`<h2>Bonus Picks</h2>${listHTML(bonusPicks())}`;
+ if(currentPage==="matches")c.innerHTML=`<h2>Available Matches</h2>${events.map(e=>cardHTML(e,analyse(e))).join("")||'<div class="empty">Hakuna mechi.</div>'}`;
+ if(currentPage==="history")c.innerHTML=`<h2>Prediction History</h2>${history.length?history.map(p=>`<div class="card"><b>${p.match}</b><p>${p.market} • ${p.odds} odds</p><small class="muted">Confidence: ${p.confidence}% • ${dateText(p.saved)}</small></div>`).join(""):'<div class="empty">Bado hujahifadhi selection.</div>'}`;
+ if(currentPage==="settings"){c.innerHTML=settingsPage();$("leagueInput").value=sportKey}
 }
-$("nav").addEventListener("click",e=>{
- let b=e.target.closest("button[data-page]");if(!b)return;
- currentPage=b.dataset.page;
- document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
- render();
-});
+$("nav").addEventListener("click",e=>{let b=e.target.closest("button[data-page]");if(!b)return;currentPage=b.dataset.page;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));render()});
 render();
-if(fdKey)loadMatches();
+if(oddsKey)loadMatches();
 </script>
 </body>
 </html>
