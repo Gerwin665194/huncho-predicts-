@@ -39,7 +39,10 @@ button{cursor:pointer}
 .action{background:var(--green);border:0;border-radius:9px;padding:11px 14px;font-weight:bold;color:#04140b}
 .secondary{background:var(--panel2);color:var(--white);border:1px solid var(--line);border-radius:9px;padding:10px}
 .danger{background:transparent;color:var(--red);border:1px solid var(--red);border-radius:9px;padding:8px 11px;font-weight:bold}
-input{width:100%;padding:12px;background:#09150e;color:white;border:1px solid var(--line);border-radius:9px;margin:7px 0}
+label{display:block;margin:18px 0 4px;font-weight:bold}
+label:first-child{margin-top:4px}
+input{width:100%;padding:12px;background:#09150e;color:white;border:1px solid var(--line);border-radius:9px;margin:7px 0 10px}
+.locked{padding:12px;background:#09150e;border:1px solid var(--line);border-radius:9px;margin:7px 0 10px;color:var(--green);font-weight:bold;user-select:none;-webkit-user-select:none}
 .muted{color:var(--muted);font-size:12px;line-height:1.6}
 .empty{text-align:center;padding:35px 12px;color:var(--muted);background:var(--panel);border-radius:13px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -144,7 +147,15 @@ function analyse(e){
 }
 function getPicks(){allPicks=dayEvents().flatMap(analyse).filter(p=>p.confidence>=50);$("matchCount").textContent=dayEvents().length;$("matchLabel").textContent="Matches "+dateLabel(selectedOffset).toLowerCase();$("pickCount").textContent=allPicks.length}
 function safePicks(){let list=allPicks.filter(p=>p.confidence>=75&&p.odds>=1.15&&p.odds<=2.1).sort((a,b)=>b.confidence-a.confidence);let seen=new Set(),out=[];for(let p of list){if(!seen.has(p.match)){seen.add(p.match);out.push(p)}}return out}
-function twoPicks(){let list=allPicks.filter(p=>p.confidence>=60&&p.odds>=1.25&&p.odds<=2.5).sort((a,b)=>b.confidence-a.confidence);let chosen=[],total=1;for(let p of list){if(chosen.length>=3)break;if(!chosen.some(x=>x.match===p.match)){chosen.push(p);total*=p.odds}}return{chosen,total}}
+function twoPicks(){
+ let list=allPicks.filter(p=>p.confidence>=65&&p.odds>=1.15&&p.odds<=2.5).sort((a,b)=>b.confidence-a.confidence);
+ let chosen=[],total=1;
+ for(let p of list){
+  if(chosen.length>=4||total>=2)break;
+  if(!chosen.some(x=>x.match===p.match)){chosen.push(p);total*=p.odds}
+ }
+ return{chosen,total};
+}
 function dateText(s){try{return new Date(s).toLocaleString()}catch{return s||""}}
 function pickHTML(p){return`<div class="pick"><span class="odd">${p.odds.toFixed(2)}</span><b>${p.market}</b><small>${p.confidence}% confidence</small></div>`}
 function cardHTML(e){let picks=analyse(e);return`<div class="card"><div class="matchtop"><span>${e.leagueName}</span><span>${dateText(e.commence_time)}</span></div><div class="teams">${e.home_team}<span class="vs">VS</span>${e.away_team}</div><div class="picks">${picks.length?picks.map(pickHTML).join(""):'<div class="muted">No supported odds.</div>'}</div></div>`}
@@ -180,7 +191,7 @@ function monitorHTML(){
  if(safe.length>=8)recs.push("Safest Picks ni nyingi ("+safe.length+"). Unaweza kupandisha kigezo mpaka 80%.");
  if(topMarket&&allPicks.length&&topMarket[1]/allPicks.length>.35)recs.push("Selection zinategemea sana market moja: "+topMarket[0]+" ("+topMarket[1]+" kati ya "+allPicks.length+").");
  if(noTotals>0)recs.push("Mechi "+noTotals+" hazina totals odds, Over 1.5 na Under 4.5 hazihesabiwi hapo.");
- if(two.total<2&&two.chosen.length)recs.push("2+ Odds imefika "+two.total.toFixed(2)+" tu, haijafika 2.00.");
+ if(two.total<2&&two.chosen.length)recs.push("2+ Odds imefika "+two.total.toFixed(2)+" tu kwa mechi "+two.chosen.length+", haijafika 2.00.");
  if(two.total>=2)recs.push("2+ Odds imefika "+two.total.toFixed(2)+" kwa selections "+two.chosen.length+". Muundo uko sawa.");
  if(avgOdds&&avgOdds<1.35)recs.push("Average odds ni ndogo ("+avgOdds+"). Picks ni salama lakini faida ni ndogo.");
  if(!recs.length)recs.push("Mwenendo uko sawa, hakuna tatizo lililoonekana.");
@@ -230,7 +241,7 @@ function localAnswer(qRaw){
  if(q.includes("magoli machache"))return stats.length?"Ligi zenye magoli machache: "+[...stats].reverse().slice(0,3).map(x=>x.name+" "+x.avg.toFixed(2)).join(", "):"Sina data ya magoli.";
  if(q.includes("safest")||q.includes("option")||q.includes("nzuri")){let s=safePicks().slice(0,5);return s.length?s.map(pickLine).join("\n"):"Hakuna Safest Picks leo."}
  if(q.includes("2+")){let t=twoPicks();return "2+ Odds ni "+t.total.toFixed(2)+":\n"+t.chosen.map(pickLine).join("\n")}
- return "Weka Gemini API key kwenye Settings ili nijibu maswali mbalimbali. Kwa sasa naweza kujibu kuhusu magoli mengi, magoli machache, safest picks na 2+ odds.";
+ return "Weka Gemini API key kwenye Settings ili nijibu maswali mbalimbali.";
 }
 async function askChat(text){
  let q=(text||$("chatInput").value).trim();if(!q)return;
@@ -266,17 +277,21 @@ function homePage(){
  LEAGUES.forEach(l=>{let list=day.filter(e=>e.leagueName===l.name);if(list.length)html+=`<div class="league">${l.name} • ${list.length}</div>`+list.map(cardHTML).join("")});
  return html;
 }
+function keyField(labelText,inputId,saved,saveFn,clearFn){
+ if(saved)return`<label>${labelText}</label><div class="locked">🔒 Imehifadhiwa ✓</div><button class="danger" onclick="${clearFn}()">Badilisha / Futa key</button>`;
+ return`<label>${labelText}</label><input id="${inputId}" type="password" placeholder="Weka key yako" autocomplete="off"><button class="action" onclick="${saveFn}()">Save Key</button>`;
+}
 function settingsPage(){return`<h2>API Settings</h2><div class="box">
- <label>The Odds API Key</label><input id="keyInput" type="password" placeholder="Weka Odds API key" value="${oddsKey}">
- <button class="action" onclick="saveKey()">Save Odds Key</button>
- <label>Gemini API Key</label><input id="geminiInput" type="password" placeholder="Weka Gemini API key" value="${geminiKey}">
- <button class="action" onclick="saveGeminiKey()">Save Gemini Key</button>
- <p class="muted">Keys zinahifadhiwa kwenye simu yako tu. Usiweke key kwenye GitHub.</p>
+ ${keyField("The Odds API Key","keyInput",oddsKey,"saveKey","clearOddsKey")}
+ ${keyField("Gemini API Key","geminiInput",geminiKey,"saveGeminiKey","clearGeminiKey")}
+ <p class="muted">Keys zinahifadhiwa kwenye simu yako tu na hazionekani tena baada ya kuhifadhiwa. Usiweke key kwenye GitHub.</p>
  <button class="secondary" onclick="loadMatches(true)">Refresh matches (credits 20)</button></div>
  ${monitorHTML()}${chatbotHTML()}
  <h2>Markets enabled</h2><div class="box">${MARKET_NAMES.map(x=>`<p>✓ ${x}</p>`).join("")}</div>`}
-function saveKey(){oddsKey=$("keyInput").value.trim();localStorage.setItem("huncho_odds_key",oddsKey);alert("Odds API key imehifadhiwa.");loadMatches(true)}
-function saveGeminiKey(){geminiKey=$("geminiInput").value.trim();localStorage.setItem("huncho_gemini_key",geminiKey);alert("Gemini API key imehifadhiwa.");render()}
+function saveKey(){let v=$("keyInput").value.trim();if(!v)return;oddsKey=v;localStorage.setItem("huncho_odds_key",oddsKey);alert("Odds API key imehifadhiwa na kufichwa.");render()}
+function saveGeminiKey(){let v=$("geminiInput").value.trim();if(!v)return;geminiKey=v;localStorage.setItem("huncho_gemini_key",geminiKey);alert("Gemini API key imehifadhiwa na kufichwa.");render()}
+function clearOddsKey(){if(confirm("Futa Odds key iliyohifadhiwa?")){oddsKey="";localStorage.removeItem("huncho_odds_key");render()}}
+function clearGeminiKey(){if(confirm("Futa Gemini key iliyohifadhiwa?")){geminiKey="";localStorage.removeItem("huncho_gemini_key");render()}}
 async function loadMatches(force){
  if(!oddsKey){$("status").textContent="SET KEY";currentPage="settings";document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page==="settings"));renderDates();render();return}
  if(!force){
@@ -303,7 +318,7 @@ function render(){
  let c=$("content");
  if(currentPage==="home")c.innerHTML=homePage();
  if(currentPage==="safe")c.innerHTML=`<h2>Safest Picks • ${dateLabel(selectedOffset)}</h2>${listHTML(safePicks())}`;
- if(currentPage==="two"){let t=twoPicks();c.innerHTML=`<h2>2+ Odds • ${dateLabel(selectedOffset)}</h2><div class="box"><div class="row"><b>Combined odds</b><strong style="font-size:24px;color:var(--green)">${t.total.toFixed(2)}</strong></div><p class="muted">Selections: ${t.chosen.length}</p></div>${listHTML(t.chosen)}`}
+ if(currentPage==="two"){let t=twoPicks();c.innerHTML=`<h2>2+ Odds • ${dateLabel(selectedOffset)}</h2><div class="box"><div class="row"><b>Combined odds</b><strong style="font-size:24px;color:var(--green)">${t.total.toFixed(2)}</strong></div><p class="muted">Selections: ${t.chosen.length}${t.total<2?" • Bado haijafika 2.00":""}</p></div>${listHTML(t.chosen)}`}
  if(currentPage==="history")c.innerHTML=`<h2>History</h2>${history.length?`<button class="danger" onclick="clearHistory()">Futa history yote</button>`:""}${history.length?history.map(x=>`<div class="card"><div class="row"><b>${x.type}${x.total?" • "+x.total:""}</b><button class="danger" onclick="deleteHistory('${x.id}')">Futa</button></div><p class="muted">${dateText(x.saved)}</p>${x.items.map(p=>`<p>${p.match}<br><small class="muted">${p.league} • ${p.market} • ${p.odds} odds • ${p.confidence}%</small></p>`).join("")}</div>`).join(""):'<div class="empty">Bado hakuna history.</div>'}`;
  if(currentPage==="settings")c.innerHTML=settingsPage();
 }
