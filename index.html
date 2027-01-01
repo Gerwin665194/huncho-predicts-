@@ -44,6 +44,13 @@ input{width:100%;padding:12px;background:#09150e;color:white;border:1px solid va
 .empty{text-align:center;padding:35px 12px;color:var(--muted);background:var(--panel);border-radius:13px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rec{border-left:3px solid var(--yellow);padding:8px 12px;margin:10px 0;background:var(--panel2);border-radius:0 10px 10px 0;font-size:13px;line-height:1.6}
+.chatlog{max-height:420px;overflow:auto;margin:10px 0}
+.msg{padding:10px 12px;border-radius:12px;margin:8px 0;font-size:13px;line-height:1.7;white-space:pre-wrap}
+.msg.me{background:#193a29;margin-left:40px}
+.msg.bot{background:var(--panel2);margin-right:40px}
+.quick{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.quick button{background:var(--panel2);color:var(--white);border:1px solid var(--line);border-radius:18px;padding:8px 11px;font-size:12px}
+.chatrow{display:flex;gap:8px}.chatrow input{margin:0}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
 @media(min-width:650px){.picks{grid-template-columns:repeat(3,1fr)}}
 </style>
@@ -84,11 +91,13 @@ const LEAGUES=[
  {key:"soccer_efl_champ",name:"Championship"},
  {key:"soccer_brazil_campeonato",name:"Brasileirao"}
 ];
-const MARKET_NAMES=["Under 4.5 Goals","Over 1.5 Goals","1X","X2","Multigoals 1–4","Home Team Over 0.5","Away Team Over 0.5","Draw No Bet","1/2"];
+const MARKET_NAMES=["Under 4.5 Goals","Over 1.5 Goals","1X","X2","Multigoals 1–4","Draw No Bet","1/2"];
 const DAYS=["Jumapili","Jumatatu","Jumanne","Jumatano","Alhamisi","Ijumaa","Jumamosi"];
 const MONTHS=["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ago","Sep","Okt","Nov","Des"];
 let events=[],allPicks=[],currentPage="home",lastLoad=null,selectedOffset=0;
+let chat=[{who:"bot",text:"Habari. Niulize chochote kuhusu mechi za siku uliyochagua juu."}];
 let oddsKey=localStorage.getItem("huncho_odds_key")||"";
+let geminiKey=localStorage.getItem("huncho_gemini_key")||"";
 let history=JSON.parse(localStorage.getItem("huncho_history2")||"[]");
 function saveHistory(){localStorage.setItem("huncho_history2",JSON.stringify(history))}
 function dateLabel(offset){let d=new Date();d.setDate(d.getDate()+offset);if(offset===0)return"Leo";if(offset===1)return"Kesho";return DAYS[d.getDay()]}
@@ -110,28 +119,28 @@ function outcome(m,name){if(!m)return null;let o=m.outcomes?.find(x=>String(x.na
 function pois(k,l){let f=1;for(let i=2;i<=k;i++)f*=i;return Math.exp(-l)*Math.pow(l,k)/f}
 function poisOver(line,l){let s=0;for(let k=0;k<=Math.floor(line);k++)s+=pois(k,l);return 1-s}
 function lambdaFromOver25(p){let lo=.2,hi=6;for(let i=0;i<40;i++){let mid=(lo+hi)/2;if(poisOver(2.5,mid)<p)lo=mid;else hi=mid}return (lo+hi)/2}
+function over25Prob(e){let best=null;markets(e).filter(m=>m.key==="totals").forEach(m=>m.outcomes?.forEach(x=>{if(x.name==="Over"&&Number(x.point)===2.5){let p=1/x.price;if(!best||p<best)best=p}}));return best}
+function expectedGoals(e){let p=over25Prob(e);return p?lambdaFromOver25(p):null}
+function winProbs(e){
+ const hm=findMarket(e,"h2h");if(!hm)return null;
+ const oh=outcome(hm,e.home_team),od=outcome(hm,"Draw"),oa=outcome(hm,e.away_team);
+ if(!oh||!od||!oa)return null;
+ const raw=[1/oh,1/od,1/oa],sum=raw.reduce((x,y)=>x+y,0);
+ return{ph:raw[0]/sum,pd:raw[1]/sum,pa:raw[2]/sum,oh,od,oa};
+}
 function makePick(e,name,prob,source){if(!prob||prob<=.01||prob>=.99)return null;return{event:e,match:e.home_team+" vs "+e.away_team,league:e.leagueName,market:name,odds:1/prob,prob,confidence:Math.round(prob*100),source:source||"Calculated"}}
 function analyse(e){
- const h=e.home_team,a=e.away_team,hm=findMarket(e,"h2h");
- if(!hm)return[];
- const oh=outcome(hm,h),od=outcome(hm,"Draw"),oa=outcome(hm,a);
- if(!oh||!od||!oa)return[];
- const raw=[1/oh,1/od,1/oa],sum=raw.reduce((x,y)=>x+y,0);
- const ph=raw[0]/sum,pd=raw[1]/sum,pa=raw[2]/sum;
+ const h=e.home_team,a=e.away_team,w=winProbs(e);
+ if(!w)return[];
  let picks=[];const add=(n,p,s)=>{let x=makePick(e,n,p,s);if(x)picks.push(x)};
- add("1X",ph+pd);add("X2",pa+pd);add("Draw No Bet",ph/(ph+pa));add("1/2",ph+pa);
- let totals=markets(e).filter(m=>m.key==="totals"),over25=null;
- totals.forEach(m=>m.outcomes?.forEach(x=>{if(x.name==="Over"&&Number(x.point)===2.5){let p=1/x.price;if(!over25||p<over25)over25=p}}));
- if(over25){
-  let lam=lambdaFromOver25(over25);
+ add("1X",w.ph+w.pd);add("X2",w.pa+w.pd);add("Draw No Bet ("+h+")",w.ph/(w.ph+w.pa));add("Draw No Bet ("+a+")",w.pa/(w.ph+w.pa));add("1/2",w.ph+w.pa);
+ let lam=expectedGoals(e);
+ if(lam){
   add("Over 1.5 Goals",poisOver(1.5,lam),"Estimated from totals");
   add("Under 4.5 Goals",1-poisOver(4.5,lam),"Estimated from totals");
   add("Multigoals 1–4",poisOver(.5,lam)-poisOver(4.5,lam),"Estimated from totals");
-  let share=ph/(ph+pa);
-  add("Home Team Over 0.5",1-Math.exp(-lam*(.35+.65*share)),"Estimated");
-  add("Away Team Over 0.5",1-Math.exp(-lam*(1.35-.65*share)*.7),"Estimated");
  }
- return picks.filter(p=>MARKET_NAMES.includes(p.market));
+ return picks.filter(p=>MARKET_NAMES.includes(p.market)||p.market.startsWith("Draw No Bet"));
 }
 function getPicks(){allPicks=dayEvents().flatMap(analyse).filter(p=>p.confidence>=50);$("matchCount").textContent=dayEvents().length;$("matchLabel").textContent="Matches "+dateLabel(selectedOffset).toLowerCase();$("pickCount").textContent=allPicks.length}
 function safePicks(){let list=allPicks.filter(p=>p.confidence>=75&&p.odds>=1.15&&p.odds<=2.1).sort((a,b)=>b.confidence-a.confidence);let seen=new Set(),out=[];for(let p of list){if(!seen.has(p.match)){seen.add(p.match);out.push(p)}}return out}
@@ -151,6 +160,11 @@ function recordHistory(){
 }
 function deleteHistory(id){history=history.filter(x=>x.id!==id);saveHistory();render()}
 function clearHistory(){if(confirm("Futa history yote?")){history=[];saveHistory();render()}}
+function leagueGoalStats(){
+ let map={};
+ dayEvents().forEach(e=>{let lam=expectedGoals(e);if(!lam)return;if(!map[e.leagueName])map[e.leagueName]={name:e.leagueName,n:0,total:0};map[e.leagueName].n++;map[e.leagueName].total+=lam});
+ return Object.values(map).map(x=>({name:x.name,n:x.n,avg:x.total/x.n})).sort((a,b)=>b.avg-a.avg);
+}
 function monitorHTML(){
  if(!events.length)return`<div class="box"><b>App Monitor</b><p class="muted">Bado hakuna data. Bonyeza Refresh matches kwanza.</p></div>`;
  let day=dayEvents(),safe=safePicks(),two=twoPicks();
@@ -179,14 +193,90 @@ function monitorHTML(){
  <p class="muted">Data ya mwisho: ${lastLoad?dateText(lastLoad):"cache"}</p>
  <h2>Mapendekezo</h2>${recs.map(r=>`<div class="rec">${r}</div>`).join("")}</div>`;
 }
+function pickLine(p){return p.match+" | "+p.market+" | "+p.confidence+"% | odds "+p.odds.toFixed(2)}
+function buildContext(){
+ let day=dayEvents(),stats=leagueGoalStats(),safe=safePicks(),two=twoPicks();
+ let lines=["Siku iliyochaguliwa: "+dateLabel(selectedOffset)+" "+dateSmall(selectedOffset),"Mechi: "+day.length];
+ lines.push("Magoli yanayotarajiwa kwa ligi: "+stats.map(x=>x.name+" "+x.avg.toFixed(2)+" (mechi "+x.n+")").join(", "));
+ lines.push("Safest Picks: "+safe.slice(0,10).map(pickLine).join(" ; "));
+ lines.push("2+ Odds total "+two.total.toFixed(2)+": "+two.chosen.map(pickLine).join(" ; "));
+ day.slice(0,40).forEach(e=>{
+  let w=winProbs(e),lam=expectedGoals(e);
+  lines.push(e.leagueName+" | "+e.home_team+" vs "+e.away_team+" | "+dateText(e.commence_time)
+   +(w?" | ushindi nyumbani "+Math.round(w.ph*100)+"%, sare "+Math.round(w.pd*100)+"%, ugenini "+Math.round(w.pa*100)+"%":"")
+   +(lam?" | magoli yanayotarajiwa "+lam.toFixed(2):"")
+   +" | options: "+analyse(e).map(p=>p.market+" "+p.confidence+"% "+p.odds.toFixed(2)).join(", "));
+ });
+ return lines.join("\n");
+}
+async function askGemini(question){
+ let prompt="Wewe ni mchambuzi wa soka wa app ya HUNCHO PREDICTS. Jibu kwa Kiswahili kifupi na wazi. "
+  +"Tumia data iliyopo hapa chini tu kuhusu mechi, usibuni mechi au odds ambazo hazipo. "
+  +"Confidence ni makadirio, si uhakika. Kama data haitoshi, sema hivyo.\n\nDATA:\n"+buildContext()+"\n\nSWALI: "+question;
+ let r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
+  body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+ });
+ let d=await r.json();
+ if(!r.ok)throw new Error(d.error?.message||("HTTP "+r.status));
+ let text=d.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim();
+ if(!text)throw new Error("Gemini hakurudisha jibu.");
+ return text;
+}
+function localAnswer(qRaw){
+ let q=qRaw.toLowerCase(),stats=leagueGoalStats();
+ if(q.includes("magoli mengi"))return stats.length?"Ligi zenye magoli mengi: "+stats.slice(0,3).map(x=>x.name+" "+x.avg.toFixed(2)).join(", "):"Sina data ya magoli.";
+ if(q.includes("magoli machache"))return stats.length?"Ligi zenye magoli machache: "+[...stats].reverse().slice(0,3).map(x=>x.name+" "+x.avg.toFixed(2)).join(", "):"Sina data ya magoli.";
+ if(q.includes("safest")||q.includes("option")||q.includes("nzuri")){let s=safePicks().slice(0,5);return s.length?s.map(pickLine).join("\n"):"Hakuna Safest Picks leo."}
+ if(q.includes("2+")){let t=twoPicks();return "2+ Odds ni "+t.total.toFixed(2)+":\n"+t.chosen.map(pickLine).join("\n")}
+ return "Weka Gemini API key kwenye Settings ili nijibu maswali mbalimbali. Kwa sasa naweza kujibu kuhusu magoli mengi, magoli machache, safest picks na 2+ odds.";
+}
+async function askChat(text){
+ let q=(text||$("chatInput").value).trim();if(!q)return;
+ chat.push({who:"me",text:q});
+ chat.push({who:"bot",text:"Nafikiria..."});
+ render();
+ let answer;
+ try{
+  answer=geminiKey?await askGemini(q):localAnswer(q);
+ }catch(err){
+  answer="Gemini imeshindikana: "+err.message+"\n\nJibu la ndani:\n"+localAnswer(q);
+ }
+ chat[chat.length-1]={who:"bot",text:answer};
+ render();
+ setTimeout(()=>{let el=$("chatLog");if(el)el.scrollTop=el.scrollHeight},50);
+}
+function chatbotHTML(){
+ return`<h2>Chatbot • ${dateLabel(selectedOffset)}</h2><div class="box">
+ <p class="muted">${geminiKey?"Gemini imewashwa. Uliza swali lolote kuhusu mechi za siku uliyochagua.":"Gemini haijawekwa. Weka key hapo juu kwenye Settings."}</p>
+ <div class="quick">
+  <button onclick="askChat('Ligi gani zina magoli mengi?')">Magoli mengi</button>
+  <button onclick="askChat('Ligi gani zina magoli machache?')">Magoli machache</button>
+  <button onclick="askChat('Option gani ni nzuri leo na kwa nini?')">Option nzuri</button>
+  <button onclick="askChat('Mechi gani ni hatari zaidi leo?')">Mechi hatari</button>
+ </div>
+ <div class="chatlog" id="chatLog">${chat.map(m=>`<div class="msg ${m.who}">${m.text}</div>`).join("")}</div>
+ <div class="chatrow"><input id="chatInput" placeholder="Andika swali lako..." onkeydown="if(event.key==='Enter')askChat()"><button class="action" onclick="askChat()">Tuma</button></div>
+ </div>`;
+}
 function homePage(){
  let day=dayEvents(),html=`<h2>Mechi za ${dateLabel(selectedOffset)} • ${dateSmall(selectedOffset)}</h2><div class="box"><div class="row"><b>Ligi zote</b><button class="action" onclick="loadMatches(true)">Refresh matches</button></div><p class="muted">Kubadilisha tarehe hakutumii credits. Refresh moja ni credits 20.${lastLoad?" Data ya: "+dateText(lastLoad):""}</p></div>`;
  if(!day.length)return html+`<div class="empty">Hakuna mechi ${dateLabel(selectedOffset).toLowerCase()}. Jaribu tarehe nyingine juu.</div>`;
  LEAGUES.forEach(l=>{let list=day.filter(e=>e.leagueName===l.name);if(list.length)html+=`<div class="league">${l.name} • ${list.length}</div>`+list.map(cardHTML).join("")});
  return html;
 }
-function settingsPage(){return`<h2>API Settings</h2><div class="box"><label>The Odds API Key</label><input id="keyInput" type="password" placeholder="Weka API key yako" value="${oddsKey}"><button class="action" onclick="saveKey()">Save Key</button><p class="muted">Key inahifadhiwa kwenye simu yako tu.</p><button class="secondary" onclick="loadMatches(true)">Refresh matches (credits 20)</button></div>${monitorHTML()}<h2>Markets enabled</h2><div class="box">${MARKET_NAMES.map(x=>`<p>✓ ${x}</p>`).join("")}</div>`}
-function saveKey(){oddsKey=$("keyInput").value.trim();localStorage.setItem("huncho_odds_key",oddsKey);alert("API key imehifadhiwa.");loadMatches(true)}
+function settingsPage(){return`<h2>API Settings</h2><div class="box">
+ <label>The Odds API Key</label><input id="keyInput" type="password" placeholder="Weka Odds API key" value="${oddsKey}">
+ <button class="action" onclick="saveKey()">Save Odds Key</button>
+ <label>Gemini API Key</label><input id="geminiInput" type="password" placeholder="Weka Gemini API key" value="${geminiKey}">
+ <button class="action" onclick="saveGeminiKey()">Save Gemini Key</button>
+ <p class="muted">Keys zinahifadhiwa kwenye simu yako tu. Usiweke key kwenye GitHub.</p>
+ <button class="secondary" onclick="loadMatches(true)">Refresh matches (credits 20)</button></div>
+ ${monitorHTML()}${chatbotHTML()}
+ <h2>Markets enabled</h2><div class="box">${MARKET_NAMES.map(x=>`<p>✓ ${x}</p>`).join("")}</div>`}
+function saveKey(){oddsKey=$("keyInput").value.trim();localStorage.setItem("huncho_odds_key",oddsKey);alert("Odds API key imehifadhiwa.");loadMatches(true)}
+function saveGeminiKey(){geminiKey=$("geminiInput").value.trim();localStorage.setItem("huncho_gemini_key",geminiKey);alert("Gemini API key imehifadhiwa.");render()}
 async function loadMatches(force){
  if(!oddsKey){$("status").textContent="SET KEY";currentPage="settings";document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page==="settings"));renderDates();render();return}
  if(!force){
