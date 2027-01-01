@@ -16,6 +16,10 @@ header{padding:18px 16px;background:#0b1811;border-bottom:1px solid var(--line);
 nav{display:flex;gap:8px;overflow:auto;padding:12px 0;scrollbar-width:none}
 nav button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:10px 13px;border-radius:10px;font-weight:bold}
 nav button.active{background:var(--green);color:#04140b;border-color:var(--green)}
+.dates{display:flex;gap:8px;overflow:auto;padding:12px 0 2px;scrollbar-width:none}
+.dates button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 12px;border-radius:20px;font-weight:bold;text-align:center}
+.dates button small{display:block;font-size:10px;font-weight:normal;margin-top:2px}
+.dates button.active{background:var(--green);color:#04140b;border-color:var(--green)}
 h2{font-size:18px;margin:20px 0 12px}
 .league{font-size:15px;color:var(--green);margin:22px 0 4px;text-transform:uppercase;letter-spacing:1px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
@@ -40,7 +44,6 @@ input{width:100%;padding:12px;background:#09150e;color:white;border:1px solid va
 .empty{text-align:center;padding:35px 12px;color:var(--muted);background:var(--panel);border-radius:13px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rec{border-left:3px solid var(--yellow);padding:8px 12px;margin:10px 0;background:var(--panel2);border-radius:0 10px 10px 0;font-size:13px;line-height:1.6}
-.rec.good{border-color:var(--green)}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
 @media(min-width:650px){.picks{grid-template-columns:repeat(3,1fr)}}
 </style>
@@ -52,10 +55,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
 </header>
 <div class="wrap">
  <div class="stats">
-  <div class="stat"><strong id="matchCount">0</strong><small>Matches leo</small></div>
+  <div class="stat"><strong id="matchCount">0</strong><small id="matchLabel">Matches leo</small></div>
   <div class="stat"><strong id="pickCount">0</strong><small>Selections</small></div>
   <div class="stat"><strong id="status">OFFLINE</strong><small>API status</small></div>
  </div>
+ <div class="dates" id="dates"></div>
  <nav id="nav">
   <button class="active" data-page="home">Home</button>
   <button data-page="safe">Safest Picks</button>
@@ -81,17 +85,32 @@ const LEAGUES=[
  {key:"soccer_brazil_campeonato",name:"Brasileirao"}
 ];
 const MARKET_NAMES=["Under 4.5 Goals","Over 1.5 Goals","1X","X2","Multigoals 1–4","Home Team Over 0.5","Away Team Over 0.5","Draw No Bet","1/2"];
-let events=[],allPicks=[],currentPage="home",lastLoad=null;
+const DAYS=["Jumapili","Jumatatu","Jumanne","Jumatano","Alhamisi","Ijumaa","Jumamosi"];
+const MONTHS=["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ago","Sep","Okt","Nov","Des"];
+let events=[],allPicks=[],currentPage="home",lastLoad=null,selectedOffset=0;
 let oddsKey=localStorage.getItem("huncho_odds_key")||"";
 let history=JSON.parse(localStorage.getItem("huncho_history2")||"[]");
 function saveHistory(){localStorage.setItem("huncho_history2",JSON.stringify(history))}
+function dateLabel(offset){let d=new Date();d.setDate(d.getDate()+offset);if(offset===0)return"Leo";if(offset===1)return"Kesho";return DAYS[d.getDay()]}
+function dateSmall(offset){let d=new Date();d.setDate(d.getDate()+offset);return d.getDate()+" "+MONTHS[d.getMonth()]}
+function sameDay(s,offset){let d=new Date(s),t=new Date();t.setDate(t.getDate()+offset);return d.getDate()===t.getDate()&&d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear()}
+function renderDates(){
+ let html="";
+ for(let i=0;i<6;i++){
+  let n=events.filter(e=>sameDay(e.commence_time,i)).length;
+  html+=`<button class="${i===selectedOffset?"active":""}" onclick="selectDate(${i})">${dateLabel(i)}<small>${dateSmall(i)} • mechi ${n}</small></button>`;
+ }
+ $("dates").innerHTML=html;
+}
+function selectDate(i){selectedOffset=i;getPicks();renderDates();render()}
+function dayEvents(){return events.filter(e=>sameDay(e.commence_time,selectedOffset))}
 function markets(e){let list=[];(e.bookmakers||[]).forEach(b=>(b.markets||[]).forEach(m=>list.push(m)));return list}
 function findMarket(e,key){return markets(e).find(m=>m.key===key)}
 function outcome(m,name){if(!m)return null;let o=m.outcomes?.find(x=>String(x.name).toLowerCase()===String(name).toLowerCase());return o?Number(o.price):null}
 function pois(k,l){let f=1;for(let i=2;i<=k;i++)f*=i;return Math.exp(-l)*Math.pow(l,k)/f}
 function poisOver(line,l){let s=0;for(let k=0;k<=Math.floor(line);k++)s+=pois(k,l);return 1-s}
 function lambdaFromOver25(p){let lo=.2,hi=6;for(let i=0;i<40;i++){let mid=(lo+hi)/2;if(poisOver(2.5,mid)<p)lo=mid;else hi=mid}return (lo+hi)/2}
-function makePick(e,name,prob,source){if(!prob||prob<=.01||prob>=.99)return null;let odd=1/prob;return{event:e,match:e.home_team+" vs "+e.away_team,league:e.leagueName,market:name,odds:odd,prob,confidence:Math.round(prob*100),source:source||"Calculated"}}
+function makePick(e,name,prob,source){if(!prob||prob<=.01||prob>=.99)return null;return{event:e,match:e.home_team+" vs "+e.away_team,league:e.leagueName,market:name,odds:1/prob,prob,confidence:Math.round(prob*100),source:source||"Calculated"}}
 function analyse(e){
  const h=e.home_team,a=e.away_team,hm=findMarket(e,"h2h");
  if(!hm)return[];
@@ -100,9 +119,7 @@ function analyse(e){
  const raw=[1/oh,1/od,1/oa],sum=raw.reduce((x,y)=>x+y,0);
  const ph=raw[0]/sum,pd=raw[1]/sum,pa=raw[2]/sum;
  let picks=[];const add=(n,p,s)=>{let x=makePick(e,n,p,s);if(x)picks.push(x)};
- add("1X",ph+pd);add("X2",pa+pd);
- add("Draw No Bet",ph/(ph+pa));
- add("1/2",ph+pa);
+ add("1X",ph+pd);add("X2",pa+pd);add("Draw No Bet",ph/(ph+pa));add("1/2",ph+pa);
  let totals=markets(e).filter(m=>m.key==="totals"),over25=null;
  totals.forEach(m=>m.outcomes?.forEach(x=>{if(x.name==="Over"&&Number(x.point)===2.5){let p=1/x.price;if(!over25||p<over25)over25=p}}));
  if(over25){
@@ -116,74 +133,65 @@ function analyse(e){
  }
  return picks.filter(p=>MARKET_NAMES.includes(p.market));
 }
-function isToday(s){let d=new Date(s),n=new Date();return d.getDate()===n.getDate()&&d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}
-function todayEvents(){return events.filter(e=>isToday(e.commence_time))}
-function getPicks(){allPicks=todayEvents().flatMap(analyse).filter(p=>p.confidence>=50);$("matchCount").textContent=todayEvents().length;$("pickCount").textContent=allPicks.length}
-function safePicks(){return allPicks.filter(p=>p.confidence>=75&&p.odds>=1.15&&p.odds<=2.1).sort((a,b)=>b.confidence-a.confidence)}
+function getPicks(){allPicks=dayEvents().flatMap(analyse).filter(p=>p.confidence>=50);$("matchCount").textContent=dayEvents().length;$("matchLabel").textContent="Matches "+dateLabel(selectedOffset).toLowerCase();$("pickCount").textContent=allPicks.length}
+function safePicks(){let list=allPicks.filter(p=>p.confidence>=75&&p.odds>=1.15&&p.odds<=2.1).sort((a,b)=>b.confidence-a.confidence);let seen=new Set(),out=[];for(let p of list){if(!seen.has(p.match)){seen.add(p.match);out.push(p)}}return out}
 function twoPicks(){let list=allPicks.filter(p=>p.confidence>=60&&p.odds>=1.25&&p.odds<=2.5).sort((a,b)=>b.confidence-a.confidence);let chosen=[],total=1;for(let p of list){if(chosen.length>=3)break;if(!chosen.some(x=>x.match===p.match)){chosen.push(p);total*=p.odds}}return{chosen,total}}
 function dateText(s){try{return new Date(s).toLocaleString()}catch{return s||""}}
 function pickHTML(p){return`<div class="pick"><span class="odd">${p.odds.toFixed(2)}</span><b>${p.market}</b><small>${p.confidence}% confidence</small></div>`}
 function cardHTML(e){let picks=analyse(e);return`<div class="card"><div class="matchtop"><span>${e.leagueName}</span><span>${dateText(e.commence_time)}</span></div><div class="teams">${e.home_team}<span class="vs">VS</span>${e.away_team}</div><div class="picks">${picks.length?picks.map(pickHTML).join(""):'<div class="muted">No supported odds.</div>'}</div></div>`}
-function listHTML(list){if(!list.length)return`<div class="empty">Hakuna selections zinazokidhi vigezo leo.</div>`;return list.map(p=>`<div class="card"><div class="matchtop"><span>${p.league} • ${dateText(p.event.commence_time)}</span><span class="tag">${p.confidence}%</span></div><div class="teams">${p.match}</div><div class="row"><b>${p.market}</b><strong style="color:var(--green)">${p.odds.toFixed(2)}</strong></div><p class="muted">${p.source}</p></div>`).join("")}
+function listHTML(list){if(!list.length)return`<div class="empty">Hakuna selections zinazokidhi vigezo ${dateLabel(selectedOffset).toLowerCase()}.</div>`;return list.map(p=>`<div class="card"><div class="matchtop"><span>${p.league} • ${dateText(p.event.commence_time)}</span><span class="tag">${p.confidence}%</span></div><div class="teams">${p.match}</div><div class="row"><b>${p.market}</b><strong style="color:var(--green)">${p.odds.toFixed(2)}</strong></div><p class="muted">${p.source}</p></div>`).join("")}
 function recordHistory(){
- let today=new Date().toDateString();
- let safe=safePicks().slice(0,10),two=twoPicks();
- if(safe.length&&!history.some(x=>x.type==="Safest Picks"&&x.day===today)){
+ if(selectedOffset!==0)return;
+ let today=new Date().toDateString(),safe=safePicks().slice(0,10),two=twoPicks();
+ if(safe.length&&!history.some(x=>x.type==="Safest Picks"&&x.day===today))
   history.unshift({id:Date.now()+"s",type:"Safest Picks",day:today,saved:new Date().toISOString(),total:null,items:safe.map(p=>({match:p.match,league:p.league,market:p.market,odds:+p.odds.toFixed(2),confidence:p.confidence}))});
- }
- if(two.chosen.length&&!history.some(x=>x.type==="2+ Odds"&&x.day===today)){
+ if(two.chosen.length&&!history.some(x=>x.type==="2+ Odds"&&x.day===today))
   history.unshift({id:Date.now()+"t",type:"2+ Odds",day:today,saved:new Date().toISOString(),total:+two.total.toFixed(2),items:two.chosen.map(p=>({match:p.match,league:p.league,market:p.market,odds:+p.odds.toFixed(2),confidence:p.confidence}))});
- }
  history=history.slice(0,60);saveHistory();
 }
 function deleteHistory(id){history=history.filter(x=>x.id!==id);saveHistory();render()}
 function clearHistory(){if(confirm("Futa history yote?")){history=[];saveHistory();render()}}
 function monitorHTML(){
  if(!events.length)return`<div class="box"><b>App Monitor</b><p class="muted">Bado hakuna data. Bonyeza Refresh matches kwanza.</p></div>`;
- let today=todayEvents(),safe=safePicks(),two=twoPicks();
- let byLeague=LEAGUES.map(l=>({name:l.name,n:today.filter(e=>e.leagueName===l.name).length})).filter(x=>x.n>0);
+ let day=dayEvents(),safe=safePicks(),two=twoPicks();
+ let byLeague=LEAGUES.map(l=>({name:l.name,n:day.filter(e=>e.leagueName===l.name).length})).filter(x=>x.n>0);
  let byMarket={};allPicks.forEach(p=>byMarket[p.market]=(byMarket[p.market]||0)+1);
  let topMarket=Object.entries(byMarket).sort((a,b)=>b[1]-a[1])[0];
  let avgConf=allPicks.length?Math.round(allPicks.reduce((s,p)=>s+p.confidence,0)/allPicks.length):0;
  let avgOdds=allPicks.length?(allPicks.reduce((s,p)=>s+p.odds,0)/allPicks.length).toFixed(2):0;
- let noTotals=today.filter(e=>!markets(e).some(m=>m.key==="totals")).length;
+ let noTotals=day.filter(e=>!markets(e).some(m=>m.key==="totals")).length;
  let recs=[];
- if(!today.length)recs.push("Hakuna mechi leo kwenye ligi zetu. App itaonekana tupu, fikiria kuonyesha mechi za kesho pia.");
- if(safe.length<3)recs.push("Safest Picks ni chache ("+safe.length+"). Vigezo vya 75% ni vikali, fikiria kushusha mpaka 70% siku zenye mechi chache.");
- if(safe.length>=8)recs.push("Safest Picks ni nyingi ("+safe.length+"). Unaweza kupandisha kigezo mpaka 80% ili ibaki bora zaidi tu.");
- if(topMarket&&topMarket[1]/allPicks.length>.35)recs.push("Selection zinategemea sana market moja: "+topMarket[0]+" ("+topMarket[1]+" kati ya "+allPicks.length+"). Hatari ikitokea market hiyo inashindwa, picks nyingi zinaanguka pamoja.");
- if(noTotals>0)recs.push("Mechi "+noTotals+" hazina totals odds, kwa hiyo Over 1.5 na Under 4.5 hazihesabiwi hapo. Zinategemea 1X/X2 tu.");
- if(two.total<2&&two.chosen.length)recs.push("2+ Odds ya leo imefika "+two.total.toFixed(2)+" tu, haijafika 2.00. Fikiria kuongeza selection ya nne au kupunguza confidence ya chini.");
+ if(!day.length)recs.push("Hakuna mechi "+dateLabel(selectedOffset).toLowerCase()+" kwenye ligi zetu.");
+ if(safe.length&&safe.length<3)recs.push("Safest Picks ni chache ("+safe.length+"). Vigezo vya 75% ni vikali, fikiria kushusha mpaka 70%.");
+ if(safe.length>=8)recs.push("Safest Picks ni nyingi ("+safe.length+"). Unaweza kupandisha kigezo mpaka 80%.");
+ if(topMarket&&allPicks.length&&topMarket[1]/allPicks.length>.35)recs.push("Selection zinategemea sana market moja: "+topMarket[0]+" ("+topMarket[1]+" kati ya "+allPicks.length+").");
+ if(noTotals>0)recs.push("Mechi "+noTotals+" hazina totals odds, Over 1.5 na Under 4.5 hazihesabiwi hapo.");
+ if(two.total<2&&two.chosen.length)recs.push("2+ Odds imefika "+two.total.toFixed(2)+" tu, haijafika 2.00.");
  if(two.total>=2)recs.push("2+ Odds imefika "+two.total.toFixed(2)+" kwa selections "+two.chosen.length+". Muundo uko sawa.");
- if(avgOdds<1.35)recs.push("Average odds ni ndogo ("+avgOdds+"). Picks ni salama lakini faida ni ndogo, angalia kama unataka odds kubwa kidogo.");
+ if(avgOdds&&avgOdds<1.35)recs.push("Average odds ni ndogo ("+avgOdds+"). Picks ni salama lakini faida ni ndogo.");
  if(!recs.length)recs.push("Mwenendo uko sawa, hakuna tatizo lililoonekana.");
- return`<h2>App Monitor</h2><div class="box">
- <p>Mechi leo: <b>${today.length}</b> • Selections: <b>${allPicks.length}</b></p>
+ return`<h2>App Monitor • ${dateLabel(selectedOffset)}</h2><div class="box">
+ <p>Mechi: <b>${day.length}</b> • Selections: <b>${allPicks.length}</b></p>
  <p>Average confidence: <b>${avgConf}%</b> • Average odds: <b>${avgOdds}</b></p>
  <p>Safest Picks: <b>${safe.length}</b> • 2+ Odds total: <b>${two.total.toFixed(2)}</b></p>
- <p class="muted">Ligi zenye mechi leo: ${byLeague.map(x=>x.name+" ("+x.n+")").join(", ")||"hakuna"}</p>
+ <p class="muted">Ligi: ${byLeague.map(x=>x.name+" ("+x.n+")").join(", ")||"hakuna"}</p>
  <p class="muted">Markets: ${Object.entries(byMarket).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+" "+x[1]).join(" • ")}</p>
  <p class="muted">Data ya mwisho: ${lastLoad?dateText(lastLoad):"cache"}</p>
- <h2>Mapendekezo</h2>
- ${recs.map(r=>`<div class="rec">${r}</div>`).join("")}
- </div>`;
+ <h2>Mapendekezo</h2>${recs.map(r=>`<div class="rec">${r}</div>`).join("")}</div>`;
 }
 function homePage(){
- let today=todayEvents(),html=`<h2>Mechi za Leo</h2><div class="box"><div class="row"><b>Ligi zote</b><button class="action" onclick="loadMatches(true)">Refresh matches</button></div><p class="muted">Refresh moja inatumia credits 20. Kufungua app hakutumii credits, inasoma cache.${lastLoad?" Data ya: "+dateText(lastLoad):""}</p></div>`;
- if(!today.length)return html+`<div class="empty">Hakuna mechi za leo. Bonyeza Refresh matches.</div>`;
- LEAGUES.forEach(l=>{
-  let list=today.filter(e=>e.leagueName===l.name);
-  if(list.length)html+=`<div class="league">${l.name} • ${list.length}</div>`+list.map(cardHTML).join("");
- });
+ let day=dayEvents(),html=`<h2>Mechi za ${dateLabel(selectedOffset)} • ${dateSmall(selectedOffset)}</h2><div class="box"><div class="row"><b>Ligi zote</b><button class="action" onclick="loadMatches(true)">Refresh matches</button></div><p class="muted">Kubadilisha tarehe hakutumii credits. Refresh moja ni credits 20.${lastLoad?" Data ya: "+dateText(lastLoad):""}</p></div>`;
+ if(!day.length)return html+`<div class="empty">Hakuna mechi ${dateLabel(selectedOffset).toLowerCase()}. Jaribu tarehe nyingine juu.</div>`;
+ LEAGUES.forEach(l=>{let list=day.filter(e=>e.leagueName===l.name);if(list.length)html+=`<div class="league">${l.name} • ${list.length}</div>`+list.map(cardHTML).join("")});
  return html;
 }
 function settingsPage(){return`<h2>API Settings</h2><div class="box"><label>The Odds API Key</label><input id="keyInput" type="password" placeholder="Weka API key yako" value="${oddsKey}"><button class="action" onclick="saveKey()">Save Key</button><p class="muted">Key inahifadhiwa kwenye simu yako tu.</p><button class="secondary" onclick="loadMatches(true)">Refresh matches (credits 20)</button></div>${monitorHTML()}<h2>Markets enabled</h2><div class="box">${MARKET_NAMES.map(x=>`<p>✓ ${x}</p>`).join("")}</div>`}
 function saveKey(){oddsKey=$("keyInput").value.trim();localStorage.setItem("huncho_odds_key",oddsKey);alert("API key imehifadhiwa.");loadMatches(true)}
 async function loadMatches(force){
- if(!oddsKey){$("status").textContent="SET KEY";currentPage="settings";document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page==="settings"));render();return}
+ if(!oddsKey){$("status").textContent="SET KEY";currentPage="settings";document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page==="settings"));renderDates();render();return}
  if(!force){
   let cache=JSON.parse(localStorage.getItem("huncho_cache")||"null");
-  if(cache){events=cache.events;lastLoad=cache.time;getPicks();recordHistory();$("status").textContent="CACHE";render();return}
+  if(cache){events=cache.events;lastLoad=cache.time;getPicks();recordHistory();$("status").textContent="CACHE";renderDates();render();return}
  }
  $("status").textContent="LOADING";
  try{
@@ -195,7 +203,7 @@ async function loadMatches(force){
   }
   events=all;lastLoad=new Date().toISOString();
   localStorage.setItem("huncho_cache",JSON.stringify({time:lastLoad,events}));
-  getPicks();recordHistory();$("status").textContent="ONLINE";render();
+  getPicks();recordHistory();$("status").textContent="ONLINE";renderDates();render();
  }catch(err){
   $("status").textContent="ERROR";
   $("content").innerHTML=`<div class="empty"><b>Imeshindikana kupata mechi.</b><p class="muted">${err.message}</p></div>`;
@@ -204,13 +212,13 @@ async function loadMatches(force){
 function render(){
  let c=$("content");
  if(currentPage==="home")c.innerHTML=homePage();
- if(currentPage==="safe")c.innerHTML=`<h2>Safest Picks</h2>${listHTML(safePicks())}`;
- if(currentPage==="two"){let t=twoPicks();c.innerHTML=`<h2>Daily 2+ Odds Special</h2><div class="box"><div class="row"><b>Combined odds</b><strong style="font-size:24px;color:var(--green)">${t.total.toFixed(2)}</strong></div><p class="muted">Selections: ${t.chosen.length}</p></div>${listHTML(t.chosen)}`}
- if(currentPage==="history")c.innerHTML=`<h2>History</h2>${history.length?`<button class="danger" onclick="clearHistory()">Futa history yote</button>`:""}${history.length?history.map(x=>`<div class="card"><div class="row"><b>${x.type}${x.total?" • "+x.total:""}</b><button class="danger" onclick="deleteHistory('${x.id}')">Futa</button></div><p class="muted">${dateText(x.saved)}</p>${x.items.map(p=>`<p>${p.match}<br><small class="muted">${p.league} • ${p.market} • ${p.odds} odds • ${p.confidence}%</small></p>`).join("")}</div>`).join(""):'<div class="empty">Bado hakuna history. Itaanza kuhifadhi Safest Picks na 2+ Odds yenyewe.</div>'}`;
+ if(currentPage==="safe")c.innerHTML=`<h2>Safest Picks • ${dateLabel(selectedOffset)}</h2>${listHTML(safePicks())}`;
+ if(currentPage==="two"){let t=twoPicks();c.innerHTML=`<h2>2+ Odds • ${dateLabel(selectedOffset)}</h2><div class="box"><div class="row"><b>Combined odds</b><strong style="font-size:24px;color:var(--green)">${t.total.toFixed(2)}</strong></div><p class="muted">Selections: ${t.chosen.length}</p></div>${listHTML(t.chosen)}`}
+ if(currentPage==="history")c.innerHTML=`<h2>History</h2>${history.length?`<button class="danger" onclick="clearHistory()">Futa history yote</button>`:""}${history.length?history.map(x=>`<div class="card"><div class="row"><b>${x.type}${x.total?" • "+x.total:""}</b><button class="danger" onclick="deleteHistory('${x.id}')">Futa</button></div><p class="muted">${dateText(x.saved)}</p>${x.items.map(p=>`<p>${p.match}<br><small class="muted">${p.league} • ${p.market} • ${p.odds} odds • ${p.confidence}%</small></p>`).join("")}</div>`).join(""):'<div class="empty">Bado hakuna history.</div>'}`;
  if(currentPage==="settings")c.innerHTML=settingsPage();
 }
 $("nav").addEventListener("click",e=>{let b=e.target.closest("button[data-page]");if(!b)return;currentPage=b.dataset.page;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));render()});
-render();
+renderDates();render();
 loadMatches(false);
 </script>
 </body>
